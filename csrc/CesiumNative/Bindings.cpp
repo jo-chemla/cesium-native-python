@@ -10,7 +10,7 @@ PYBIND11_MODULE(_native, m) {
   m.doc() = "Compiled C++ bindings for cesium-native";
 
   // Without this every tile is "unknown content" until the caller remembers
-  // to call cesium.tiles.content.register_all_tile_content_types(); do it
+  // to call cesna.tiles.content.register_all_tile_content_types(); do it
   // once here (the call is idempotent, calling it again is harmless).
   Cesium3DTilesContent::registerAllTileContentTypes();
 
@@ -43,32 +43,32 @@ PYBIND11_MODULE(_native, m) {
   auto clientIon = client.def_submodule("ion", "CesiumIonClient");
   auto clientItwin = client.def_submodule("itwin", "CesiumITwinClient");
 
-  // Register submodules in sys.modules so `from cesium.X import Y` works.
+  // Register submodules in sys.modules so `from cesna.X import Y` works.
   auto modules = py::module_::import("sys").attr("modules");
-  modules["cesium.async_"] = async_;
-  modules["cesium.tiles"] = tiles;
-  modules["cesium.tiles.content"] = tilesContent;
-  modules["cesium.tiles.reader"] = tilesReader;
-  modules["cesium.tiles.selection"] = tilesSelection;
-  modules["cesium.tiles.writer"] = tilesWriter;
-  modules["cesium.curl"] = curl;
-  modules["cesium.geometry"] = geometry;
-  modules["cesium.geospatial"] = geospatial;
-  modules["cesium.gltf"] = gltf;
-  modules["cesium.gltf.content"] = gltfContent;
-  modules["cesium.gltf.reader"] = gltfReader;
-  modules["cesium.gltf.writer"] = gltfWriter;
-  modules["cesium.json"] = json;
-  modules["cesium.json.reader"] = jsonReader;
-  modules["cesium.json.writer"] = jsonWriter;
-  modules["cesium.quantized_mesh_terrain"] = quantizedMeshTerrain;
-  modules["cesium.raster_overlays"] = rasterOverlays;
-  modules["cesium.utility"] = utility;
-  modules["cesium.vector_data"] = vectorData;
-  modules["cesium.client"] = client;
-  modules["cesium.client.common"] = clientCommon;
-  modules["cesium.client.ion"] = clientIon;
-  modules["cesium.client.itwin"] = clientItwin;
+  modules["cesna.async_"] = async_;
+  modules["cesna.tiles"] = tiles;
+  modules["cesna.tiles.content"] = tilesContent;
+  modules["cesna.tiles.reader"] = tilesReader;
+  modules["cesna.tiles.selection"] = tilesSelection;
+  modules["cesna.tiles.writer"] = tilesWriter;
+  modules["cesna.curl"] = curl;
+  modules["cesna.geometry"] = geometry;
+  modules["cesna.geospatial"] = geospatial;
+  modules["cesna.gltf"] = gltf;
+  modules["cesna.gltf.content"] = gltfContent;
+  modules["cesna.gltf.reader"] = gltfReader;
+  modules["cesna.gltf.writer"] = gltfWriter;
+  modules["cesna.json"] = json;
+  modules["cesna.json.reader"] = jsonReader;
+  modules["cesna.json.writer"] = jsonWriter;
+  modules["cesna.quantized_mesh_terrain"] = quantizedMeshTerrain;
+  modules["cesna.raster_overlays"] = rasterOverlays;
+  modules["cesna.utility"] = utility;
+  modules["cesna.vector_data"] = vectorData;
+  modules["cesna.client"] = client;
+  modules["cesna.client.common"] = clientCommon;
+  modules["cesna.client.ion"] = clientIon;
+  modules["cesna.client.itwin"] = clientItwin;
 
   // utility must come before gltf so ExtensibleObject is registered first.
   initUtilityBindings(utility);
