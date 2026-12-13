@@ -3,6 +3,7 @@
 #include "HttpHeaderConversions.h"
 #include "JsonConversions.h"
 #include "NumpyConversions.h"
+#include "ThreadPoolAssetAccessor.h"
 #include "ZipArchive.h"
 
 #include <CesiumAsync/AsyncSystem.h>
@@ -1157,6 +1158,51 @@ void initAsyncBindings(py::module& m) {
       .def(
           py::init<const std::shared_ptr<CesiumAsync::IAssetAccessor>&>(),
           py::arg("asset_accessor"));
+
+  py::class_<
+      CesiumPython::ThreadPoolAssetAccessor,
+      CesiumAsync::IAssetAccessor,
+      std::shared_ptr<CesiumPython::ThreadPoolAssetAccessor>>(
+      m,
+      "ThreadPoolAssetAccessor",
+      "Runs the requests of ``asset_accessor`` on threads of its own.\n\n"
+      "``CurlAssetAccessor`` blocks a worker thread of the tileset's task\n"
+      "processor for the whole round trip of a request, and those threads\n"
+      "also decode tiles: with one thread per core, no more requests are in\n"
+      "flight than there are cores, whatever\n"
+      "``TilesetOptions.maximum_simultaneous_tile_loads`` says. Wrapped in\n"
+      "this accessor, requests wait on up to ``max_threads`` threads that do\n"
+      "nothing else, started as they are needed. Pure C++, no GIL::\n\n"
+      "    accessor = ThreadPoolAssetAccessor(CurlAssetAccessor(), 64)\n"
+      "    accessor = CachingAssetAccessor(accessor, cache)\n\n"
+      "Put it directly around the accessor that does the network request,\n"
+      "under a cache, so that cache lookups stay where they are.")
+      .def(
+          py::init<const std::shared_ptr<CesiumAsync::IAssetAccessor>&, int>(),
+          py::arg("asset_accessor"),
+          py::arg("max_threads") = 64)
+      .def_property(
+          "max_threads",
+          &CesiumPython::ThreadPoolAssetAccessor::getMaxThreads,
+          &CesiumPython::ThreadPoolAssetAccessor::setMaxThreads,
+          "Most requests under way at once. Can be changed at any time; "
+          "lowering it stops no thread, it limits how many take a request.")
+      .def_property_readonly(
+          "active_requests",
+          &CesiumPython::ThreadPoolAssetAccessor::getActiveRequests,
+          "Requests a thread is working on right now.")
+      .def_property_readonly(
+          "queued_requests",
+          &CesiumPython::ThreadPoolAssetAccessor::getQueuedRequests,
+          "Requests waiting for a thread.")
+      .def_property_readonly(
+          "completed_requests",
+          &CesiumPython::ThreadPoolAssetAccessor::getCompletedRequests,
+          "Requests answered or failed since the accessor was created.")
+      .def_property_readonly(
+          "thread_count",
+          &CesiumPython::ThreadPoolAssetAccessor::getThreadCount,
+          "Threads started so far.");
 
   py::class_<
       ArchiveAssetAccessor,
