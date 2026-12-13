@@ -112,3 +112,10 @@ def test_the_pool_can_be_dropped_with_requests_under_way(server, async_system):
     futures = [pool.get(async_system, "%s/%d" % (server, i)) for i in range(4)]
     del pool                      # the requests keep what they need alive
     assert [f.wait().response.status_code for f in futures] == [200] * 4
+
+
+def test_a_response_keeps_its_request_alive(server, async_system):
+    # the request is a temporary here: its response must keep it alive
+    response = CurlAssetAccessor().get(async_system, server + "/kept").wait().response
+    assert response.status_code == 200
+    assert bytes(response.data) == b"/kept"
