@@ -159,6 +159,35 @@ class CachingAssetAccessor(IAssetAccessor):
         requests_per_cache_prune: int = 10000,
     ) -> None: ...
 
+class ThreadPoolAssetAccessor(IAssetAccessor):
+    """Runs the requests of another accessor on threads of its own.
+
+    ``CurlAssetAccessor`` blocks a worker thread of the tileset's task
+    processor for the whole round trip of a request, and those threads also
+    decode tiles: with one thread per core, no more requests are in flight
+    than there are cores, whatever
+    ``TilesetOptions.maximum_simultaneous_tile_loads`` says. Wrapped in this
+    accessor, requests wait on up to ``max_threads`` threads that do nothing
+    else, started as they are needed. Pure C++, no GIL. Put it directly
+    around the accessor that does the network request, under a cache.
+    """
+
+    def __init__(self, asset_accessor: IAssetAccessor, max_threads: int = 64) -> None: ...
+    max_threads: int
+    """Most requests under way at once; can be changed at any time."""
+    @property
+    def active_requests(self) -> int:
+        """Requests a thread is working on right now."""
+    @property
+    def queued_requests(self) -> int:
+        """Requests waiting for a thread."""
+    @property
+    def completed_requests(self) -> int:
+        """Requests answered or failed since the accessor was created."""
+    @property
+    def thread_count(self) -> int:
+        """Threads started so far."""
+
 class GunzipAssetAccessor(IAssetAccessor):
     """An ``IAssetAccessor`` that transparently decompresses gzipped responses.
 
