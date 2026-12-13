@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Generator
-from typing import Any, Callable, Generic, TypeVar
+from typing import Any, Callable, Generic, TypeVar, overload
 
 import numpy as np
 import numpy.typing as npt
@@ -137,14 +137,56 @@ class IAssetAccessor:
     def tick(self) -> None: ...
 
 class CachingAssetAccessor(IAssetAccessor):
-    """An ``IAssetAccessor`` backed by an on-disk HTTP cache."""
+    """An ``IAssetAccessor`` backed by an on-disk HTTP cache.
 
+    Pass a ``cache_directory`` (file path of a new ``SqliteCache`` holding at
+    most 4096 items) or an existing ``ICacheDatabase`` such as
+    ``SqliteCache(path, max_items)``.
+    """
+
+    @overload
     def __init__(
         self,
         asset_accessor: IAssetAccessor,
         cache_directory: str,
         requests_per_cache_prune: int = 10000,
     ) -> None: ...
+    @overload
+    def __init__(
+        self,
+        asset_accessor: IAssetAccessor,
+        cache: ICacheDatabase,
+        requests_per_cache_prune: int = 10000,
+    ) -> None: ...
+
+class ThreadPoolAssetAccessor(IAssetAccessor):
+    """Runs the requests of another accessor on threads of its own.
+
+    ``CurlAssetAccessor`` blocks a worker thread of the tileset's task
+    processor for the whole round trip of a request, and those threads also
+    decode tiles: with one thread per core, no more requests are in flight
+    than there are cores, whatever
+    ``TilesetOptions.maximum_simultaneous_tile_loads`` says. Wrapped in this
+    accessor, requests wait on up to ``max_threads`` threads that do nothing
+    else, started as they are needed. Pure C++, no GIL. Put it directly
+    around the accessor that does the network request, under a cache.
+    """
+
+    def __init__(self, asset_accessor: IAssetAccessor, max_threads: int = 64) -> None: ...
+    max_threads: int
+    """Most requests under way at once; can be changed at any time."""
+    @property
+    def active_requests(self) -> int:
+        """Requests a thread is working on right now."""
+    @property
+    def queued_requests(self) -> int:
+        """Requests waiting for a thread."""
+    @property
+    def completed_requests(self) -> int:
+        """Requests answered or failed since the accessor was created."""
+    @property
+    def thread_count(self) -> int:
+        """Threads started so far."""
 
 class GunzipAssetAccessor(IAssetAccessor):
     """An ``IAssetAccessor`` that transparently decompresses gzipped responses.

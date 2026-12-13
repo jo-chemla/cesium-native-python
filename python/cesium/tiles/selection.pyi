@@ -121,21 +121,25 @@ class IPrepareRendererResources:
 class TilesetExternals:
     """External interfaces needed to construct a ``Tileset``.
 
-    Example — replicate what ``TilesetLayer.from_ellipsoid()`` does::
+    Example (``examples/minimal_preparer.py`` is the runnable version)::
 
-        from argus import TaskProcessor, PrepareRendererResources, TilesetLayer
-        from cesium.async_ import AsyncSystem
+        from cesium.async_ import AsyncSystem, NativeTaskProcessor
         from cesium.curl import CurlAssetAccessor
-        from cesium.tiles.selection import TilesetExternals, Tileset
+        from cesium.tiles.selection import (
+            IPrepareRendererResources, Tileset, TilesetExternals)
+        from cesium.utility import CreditSystem
 
-        tp   = TaskProcessor()
-        asys = AsyncSystem(tp)
-        acc  = CurlAssetAccessor()
-        # PrepareRendererResources needs a TilesetLayer for content extraction
-        layer = TilesetLayer(...)
-        prr  = PrepareRendererResources(layer)
-        ext  = TilesetExternals(acc, prr, asys)
-        ts   = Tileset(ext, "https://example.com/tileset.json")
+        class Preparer(IPrepareRendererResources):
+            def prepare_in_load_thread(self, async_system, result, transform):
+                return result.model          # or anything built from it
+            def prepare_in_main_thread(self, tile, load_thread_result):
+                return load_thread_result
+            def free_tile(self, tile, load_thread_result, main_thread_result):
+                pass
+
+        asys = AsyncSystem(NativeTaskProcessor())
+        ext = TilesetExternals(CurlAssetAccessor(), Preparer(), asys, CreditSystem())
+        ts = Tileset(ext, "https://example.com/tileset.json")
     """
     def __init__(
         self,
@@ -164,6 +168,25 @@ class RasterizedPolygonsTileExcluder(ITileExcluder):
     def __init__(self, overlay: RasterizedPolygonsOverlay) -> None: ...
     @property
     def overlay(self) -> RasterizedPolygonsOverlay: ...
+
+class BoxTileExcluder(ITileExcluder):
+    """Excludes tiles entirely inside (or outside) oriented boxes, in C++.
+
+    ``boxes``: shape (N, 3, 4) or (3, 4), the three rows of the matrix that
+    takes ECEF to each box's own [-1, 1] cube.
+    """
+    def __init__(
+        self,
+        boxes: npt.ArrayLike,
+        inside: bool = True,
+        all: bool = False,
+        ellipsoid: Ellipsoid = ...,
+    ) -> None: ...
+    def __len__(self) -> int: ...
+    @property
+    def inside(self) -> bool: ...
+    @property
+    def all(self) -> bool: ...
 
 class TilesetContentLoaderFactory:
     def __init__(self) -> None: ...
@@ -844,7 +867,20 @@ class Tileset:
     def sample_height_most_detailed(
         self, positions: npt.NDArray[np.float64]
     ) -> Future[SampleHeightResult]: ...
-    def load_tiles(self) -> None: ...
+    def load_tiles(self, keep_gil: bool = True) -> None:
+        """Start the loads the last view update asked for and hand over the
+        tiles that finished (``prepare_in_main_thread``, when
+        ``TilesetOptions.main_thread_loading_time_limit`` is set; without a
+        limit the view update hands them over itself).
+
+        Runs without the GIL. With ``keep_gil`` the first hand-over takes the
+        GIL and keeps it until the call returns, so the calling thread queues
+        for it once per call rather than once per tile, behind the load
+        threads that are in ``prepare_in_load_thread``. The interpreter can
+        still pass the GIL on while a hand-over runs Python for longer than
+        its switch interval. ``keep_gil=False`` takes and releases it for each
+        tile.
+        """
     def register_load_requester(self, requester: TileLoadRequester) -> None: ...
     def wait_for_all_loads_to_complete(
         self, maximum_wait_time_in_milliseconds: int
