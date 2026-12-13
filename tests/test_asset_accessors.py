@@ -58,3 +58,14 @@ def test_linux_env_bundle_wins(monkeypatch, tmp_path):
 @pytest.mark.skipif(sys.platform == "linux", reason="other platforms keep curl's default")
 def test_non_linux_leaves_certificate_file_empty():
     assert CurlAssetAccessor().options.certificate_file == ""
+
+
+def test_a_response_keeps_its_request_alive(tmp_path):
+    # the request is a temporary here: its response must keep it alive
+    from cesium.async_ import AsyncSystem, NativeTaskProcessor
+
+    path = tmp_path / "kept.txt"
+    path.write_bytes(b"kept")
+    async_system = AsyncSystem(NativeTaskProcessor(1))
+    response = CurlAssetAccessor().get(async_system, path.as_uri()).wait().response
+    assert bytes(response.data) == b"kept"

@@ -598,12 +598,20 @@ void initAsyncBindings(py::module& m) {
           })
       .def_property_readonly(
           "response",
-          [](const CesiumAsync::IAssetRequest& self) -> py::object {
+          [](py::object selfObject) -> py::object {
+            const CesiumAsync::IAssetRequest& self =
+                selfObject.cast<const CesiumAsync::IAssetRequest&>();
             const CesiumAsync::IAssetResponse* response = self.response();
             if (!response) {
               return py::none();
             }
-            return py::cast(response, py::return_value_policy::reference);
+            // the response lives in its request: keep the request alive for
+            // as long as Python holds the response (`future.wait().response`
+            // on a temporary read freed memory)
+            return py::cast(
+                response,
+                py::return_value_policy::reference_internal,
+                selfObject);
           });
 
   py::class_<
