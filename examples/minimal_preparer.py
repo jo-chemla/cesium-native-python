@@ -2,7 +2,7 @@
 
 Streams a 3D Tiles tileset for a few seconds from a camera placed above its
 root bounding volume and prints the tiles selected for rendering. The
-preparer reads each tile's ``cesium.gltf.Model`` and stores what a real
+preparer reads each tile's ``cesna.gltf.Model`` and stores what a real
 renderer would keep (here, vertex counts in place of GPU buffers).
 
     python examples/minimal_preparer.py https://example.com/tileset.json
@@ -22,16 +22,16 @@ import sys
 import time
 
 import numpy as np
-from cesium.async_ import AsyncSystem, NativeTaskProcessor
-from cesium.curl import CurlAssetAccessor
-from cesium.tiles.selection import (
+from cesna.async_ import AsyncSystem, NativeTaskProcessor
+from cesna.curl import CurlAssetAccessor
+from cesna.tiles.selection import (
     IPrepareRendererResources,
     Tileset,
     TilesetExternals,
     TilesetOptions,
     ViewState,
 )
-from cesium.utility import CreditSystem
+from cesna.utility import CreditSystem
 
 
 def vertex_count(model):

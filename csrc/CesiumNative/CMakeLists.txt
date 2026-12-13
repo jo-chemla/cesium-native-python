@@ -39,6 +39,6 @@ else()
 endif()
 
 install(TARGETS cesium_native
-    LIBRARY DESTINATION cesium
-    RUNTIME DESTINATION cesium
-    ARCHIVE DESTINATION cesium)
+    LIBRARY DESTINATION cesna
+    RUNTIME DESTINATION cesna
+    ARCHIVE DESTINATION cesna)
