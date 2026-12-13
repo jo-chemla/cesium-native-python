@@ -207,6 +207,52 @@ private:
 };
 
 // ---------------------------------------------------------------------------
+// GilBatch: one hold of the GIL for all the hand-overs of a load_tiles() call
+// ---------------------------------------------------------------------------
+// Tileset::loadTiles ends with the tiles that finished loading: one
+// prepareInMainThread each. load_tiles() runs without the GIL, so each of
+// those calls had to take it back, and each time the main thread queued
+// behind the load threads that are in Python preparing other tiles (up to a
+// switch interval, 5 ms by default, per tile). With a GilBatch installed the
+// first hand-over takes the GIL and keeps it until loadTiles returns, which
+// is right after the last hand-over; the load threads wait once instead.
+struct GilBatch {
+  PyThreadState* pSaved = nullptr;
+  GilBatch* pPrevious = nullptr;
+
+  static GilBatch*& current() {
+    static thread_local GilBatch* pCurrent = nullptr;
+    return pCurrent;
+  }
+
+  /// Release the GIL; with ``keep``, make this the calling thread's batch.
+  explicit GilBatch(bool keep) : pPrevious(current()) {
+    this->pSaved = PyEval_SaveThread();
+    current() = keep ? this : nullptr;
+  }
+
+  /// Called with or without the GIL, from a callback that needs it: when a
+  /// batch released it on this thread, take it back and keep it.
+  static void keepGil() {
+    GilBatch* pBatch = current();
+    if (pBatch != nullptr && pBatch->pSaved != nullptr) {
+      PyEval_RestoreThread(pBatch->pSaved);
+      pBatch->pSaved = nullptr;
+    }
+  }
+
+  ~GilBatch() {
+    current() = this->pPrevious;
+    if (this->pSaved != nullptr) {
+      PyEval_RestoreThread(this->pSaved);
+    }
+  }
+
+  GilBatch(const GilBatch&) = delete;
+  GilBatch& operator=(const GilBatch&) = delete;
+};
+
+// ---------------------------------------------------------------------------
 // Trampoline for IPrepareRendererResources – allows Python subclasses to
 // implement all 8 pure-virtual methods (5 own + 3 from parent
 // IPrepareRasterOverlayRendererResources).
@@ -287,6 +333,8 @@ public:
   void* prepareInMainThread(
       Cesium3DTilesSelection::Tile& tile,
       void* pLoadThreadResult) override {
+    // Inside Tileset.load_tiles(): take the GIL back for good, see GilBatch.
+    GilBatch::keepGil();
     py::gil_scoped_acquire gil;
     py::function override_ = pybind11::get_override(
         static_cast<const Cesium3DTilesSelection::IPrepareRendererResources*>(
@@ -2922,8 +2970,17 @@ void initTiles3dSelectionBindings(py::module& m) {
           py::arg("positions"))
       .def(
           "load_tiles",
-          &Cesium3DTilesSelection::Tileset::loadTiles,
-          py::call_guard<py::gil_scoped_release>())
+          [](Cesium3DTilesSelection::Tileset& self, bool keepGil) {
+            GilBatch batch(keepGil);
+            self.loadTiles();
+          },
+          py::arg("keep_gil") = true,
+          "Start the loads the last view update asked for and hand over the "
+          "tiles that finished (``prepare_in_main_thread``). Runs without "
+          "the GIL. With ``keep_gil`` (the default) the first hand-over "
+          "takes the GIL and keeps it until the call returns, so the main "
+          "thread waits for it once per call; ``keep_gil=False`` takes and "
+          "releases it for each tile, as before.")
       .def(
           "register_load_requester",
           &Cesium3DTilesSelection::Tileset::registerLoadRequester,

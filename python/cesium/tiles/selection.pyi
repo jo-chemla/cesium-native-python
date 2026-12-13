@@ -867,7 +867,20 @@ class Tileset:
     def sample_height_most_detailed(
         self, positions: npt.NDArray[np.float64]
     ) -> Future[SampleHeightResult]: ...
-    def load_tiles(self) -> None: ...
+    def load_tiles(self, keep_gil: bool = True) -> None:
+        """Start the loads the last view update asked for and hand over the
+        tiles that finished (``prepare_in_main_thread``, when
+        ``TilesetOptions.main_thread_loading_time_limit`` is set; without a
+        limit the view update hands them over itself).
+
+        Runs without the GIL. With ``keep_gil`` the first hand-over takes the
+        GIL and keeps it until the call returns, so the calling thread queues
+        for it once per call rather than once per tile, behind the load
+        threads that are in ``prepare_in_load_thread``. The interpreter can
+        still pass the GIL on while a hand-over runs Python for longer than
+        its switch interval. ``keep_gil=False`` takes and releases it for each
+        tile.
+        """
     def register_load_requester(self, requester: TileLoadRequester) -> None: ...
     def wait_for_all_loads_to_complete(
         self, maximum_wait_time_in_milliseconds: int
