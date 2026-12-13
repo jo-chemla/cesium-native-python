@@ -118,42 +118,51 @@ else()
     unset(BUILD_SHARED_LIBS CACHE)
 endif()
 
-set(CESIUM_PYTHON_INCLUDE_DIRS
-    ${CMAKE_SOURCE_DIR}/extern/cesium-native/extern/rapidjson/include
-    ${CMAKE_SOURCE_DIR}/extern/cesium-native/Cesium3DTilesWriter/include
-    ${CMAKE_SOURCE_DIR}/extern/cesium-native/Cesium3DTilesSelection/include
-    ${CMAKE_SOURCE_DIR}/extern/cesium-native/CesiumClientCommon/include
-    ${CMAKE_SOURCE_DIR}/extern/cesium-native/CesiumIonClient/include
-    ${CMAKE_SOURCE_DIR}/extern/cesium-native/CesiumITwinClient/include
-    ${CMAKE_SOURCE_DIR}/extern/cesium-native/CesiumQuantizedMeshTerrain/include
-    ${CMAKE_SOURCE_DIR}/extern/cesium-native/CesiumGltf/include
-    ${CMAKE_SOURCE_DIR}/extern/cesium-native/CesiumGltfWriter/include
-    ${CMAKE_SOURCE_DIR}/extern/cesium-native/CesiumAsync/include
-    ${CMAKE_SOURCE_DIR}/extern/cesium-native/CesiumCurl/include
-    ${CMAKE_SOURCE_DIR}/extern/cesium-native/CesiumGeometry/include
-    ${CMAKE_SOURCE_DIR}/extern/cesium-native/CesiumGeospatial/include
-    ${CMAKE_SOURCE_DIR}/extern/cesium-native/CesiumJsonWriter/include
-    ${CMAKE_SOURCE_DIR}/extern/cesium-native/CesiumUtility/include
-    ${CMAKE_SOURCE_DIR}/extern/cesium-native/CesiumVectorData/include
-)
-
-set(CESIUM_PYTHON_LINK_LIBS
-    zip
-    Cesium3DTilesWriter
+# cesium-native v0.67 library layout: Cesium3DTiles{,Reader,Writer} became
+# CesiumTilesetJson{,Reader,Writer}, Cesium3DTilesContent became Cesium3DTiles
+# with the converters split into CesiumGltfConverters, the image types moved to
+# CesiumImage and the GeoJSON overlay to CesiumVectorOverlays. SPZ decoding
+# stays on (CESIUM_DISABLE_SPZ defaults to OFF; spz is a vcpkg manifest
+# feature since v0.66).
+set(_cesium_python_libs
+    Cesium3DTiles
     Cesium3DTilesSelection
-    CesiumClientCommon
-    CesiumIonClient
-    CesiumITwinClient
-    CesiumQuantizedMeshTerrain
-    CesiumGltf
-    CesiumGltfWriter
     CesiumAsync
+    CesiumClientCommon
     CesiumCurl
     CesiumGeometry
     CesiumGeospatial
+    CesiumGltf
+    CesiumGltfContent
+    CesiumGltfConverters
+    CesiumGltfReader
+    CesiumGltfWriter
+    CesiumImage
+    CesiumIonClient
+    CesiumITwinClient
+    CesiumJsonReader
     CesiumJsonWriter
+    CesiumQuantizedMeshTerrain
+    CesiumRasterOverlays
+    CesiumTilesetJson
+    CesiumTilesetJsonReader
+    CesiumTilesetJsonWriter
     CesiumUtility
     CesiumVectorData
+    CesiumVectorOverlays
+)
+
+set(CESIUM_PYTHON_INCLUDE_DIRS
+    ${CMAKE_SOURCE_DIR}/extern/cesium-native/extern/rapidjson/include
+)
+foreach(_lib IN LISTS _cesium_python_libs)
+    list(APPEND CESIUM_PYTHON_INCLUDE_DIRS
+        ${CMAKE_SOURCE_DIR}/extern/cesium-native/${_lib}/include)
+endforeach()
+
+set(CESIUM_PYTHON_LINK_LIBS
+    zip
+    ${_cesium_python_libs}
     glm::glm
 )
 
