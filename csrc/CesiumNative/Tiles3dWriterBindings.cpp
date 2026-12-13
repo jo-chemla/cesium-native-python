@@ -1,9 +1,9 @@
-#include <Cesium3DTiles/Schema.h>
-#include <Cesium3DTiles/Subtree.h>
-#include <Cesium3DTiles/Tileset.h>
-#include <Cesium3DTilesWriter/SchemaWriter.h>
-#include <Cesium3DTilesWriter/SubtreeWriter.h>
-#include <Cesium3DTilesWriter/TilesetWriter.h>
+#include <CesiumTilesetJson/Schema.h>
+#include <CesiumTilesetJson/Subtree.h>
+#include <CesiumTilesetJson/Tileset.h>
+#include <CesiumTilesetJsonWriter/SchemaWriter.h>
+#include <CesiumTilesetJsonWriter/SubtreeWriter.h>
+#include <CesiumTilesetJsonWriter/TilesetWriter.h>
 
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
@@ -11,105 +11,105 @@
 namespace py = pybind11;
 
 void initTiles3dWriterBindings(py::module& m) {
-  py::class_<Cesium3DTilesWriter::TilesetWriterResult>(m, "TilesetWriterResult")
+  py::class_<CesiumTilesetJsonWriter::TilesetWriterResult>(m, "TilesetWriterResult")
       .def(py::init<>())
       .def_property_readonly(
           "tileset_bytes",
-          [](const Cesium3DTilesWriter::TilesetWriterResult& self) {
+          [](const CesiumTilesetJsonWriter::TilesetWriterResult& self) {
             return py::bytes(
                 reinterpret_cast<const char*>(self.tilesetBytes.data()),
                 self.tilesetBytes.size());
           })
       .def_readwrite(
           "errors",
-          &Cesium3DTilesWriter::TilesetWriterResult::errors)
+          &CesiumTilesetJsonWriter::TilesetWriterResult::errors)
       .def_readwrite(
           "warnings",
-          &Cesium3DTilesWriter::TilesetWriterResult::warnings);
+          &CesiumTilesetJsonWriter::TilesetWriterResult::warnings);
 
-  py::class_<Cesium3DTilesWriter::TilesetWriterOptions>(
+  py::class_<CesiumTilesetJsonWriter::TilesetWriterOptions>(
       m,
       "TilesetWriterOptions")
       .def(py::init<>())
       .def_readwrite(
           "pretty_print",
-          &Cesium3DTilesWriter::TilesetWriterOptions::prettyPrint);
+          &CesiumTilesetJsonWriter::TilesetWriterOptions::prettyPrint);
 
-  py::class_<Cesium3DTilesWriter::SubtreeWriterResult>(m, "SubtreeWriterResult")
+  py::class_<CesiumTilesetJsonWriter::SubtreeWriterResult>(m, "SubtreeWriterResult")
       .def(py::init<>())
       .def_property_readonly(
           "subtree_bytes",
-          [](const Cesium3DTilesWriter::SubtreeWriterResult& self) {
+          [](const CesiumTilesetJsonWriter::SubtreeWriterResult& self) {
             return py::bytes(
                 reinterpret_cast<const char*>(self.subtreeBytes.data()),
                 self.subtreeBytes.size());
           })
       .def_readwrite(
           "errors",
-          &Cesium3DTilesWriter::SubtreeWriterResult::errors)
+          &CesiumTilesetJsonWriter::SubtreeWriterResult::errors)
       .def_readwrite(
           "warnings",
-          &Cesium3DTilesWriter::SubtreeWriterResult::warnings);
+          &CesiumTilesetJsonWriter::SubtreeWriterResult::warnings);
 
-  py::class_<Cesium3DTilesWriter::SubtreeWriterOptions>(
+  py::class_<CesiumTilesetJsonWriter::SubtreeWriterOptions>(
       m,
       "SubtreeWriterOptions")
       .def(py::init<>())
       .def_readwrite(
           "pretty_print",
-          &Cesium3DTilesWriter::SubtreeWriterOptions::prettyPrint);
+          &CesiumTilesetJsonWriter::SubtreeWriterOptions::prettyPrint);
 
-  py::class_<Cesium3DTilesWriter::SchemaWriterResult>(m, "SchemaWriterResult")
+  py::class_<CesiumTilesetJsonWriter::SchemaWriterResult>(m, "SchemaWriterResult")
       .def(py::init<>())
       .def_property_readonly(
           "schema_bytes",
-          [](const Cesium3DTilesWriter::SchemaWriterResult& self) {
+          [](const CesiumTilesetJsonWriter::SchemaWriterResult& self) {
             return py::bytes(
                 reinterpret_cast<const char*>(self.schemaBytes.data()),
                 self.schemaBytes.size());
           })
-      .def_readwrite("errors", &Cesium3DTilesWriter::SchemaWriterResult::errors)
+      .def_readwrite("errors", &CesiumTilesetJsonWriter::SchemaWriterResult::errors)
       .def_readwrite(
           "warnings",
-          &Cesium3DTilesWriter::SchemaWriterResult::warnings);
+          &CesiumTilesetJsonWriter::SchemaWriterResult::warnings);
 
-  py::class_<Cesium3DTilesWriter::SchemaWriterOptions>(m, "SchemaWriterOptions")
+  py::class_<CesiumTilesetJsonWriter::SchemaWriterOptions>(m, "SchemaWriterOptions")
       .def(py::init<>())
       .def_readwrite(
           "pretty_print",
-          &Cesium3DTilesWriter::SchemaWriterOptions::prettyPrint);
+          &CesiumTilesetJsonWriter::SchemaWriterOptions::prettyPrint);
 
-  py::class_<Cesium3DTilesWriter::TilesetWriter>(m, "TilesetWriter")
+  py::class_<CesiumTilesetJsonWriter::TilesetWriter>(m, "TilesetWriter")
       .def(py::init<>())
       .def_property_readonly(
           "extensions",
           py::overload_cast<>(
-              &Cesium3DTilesWriter::TilesetWriter::getExtensions),
+              &CesiumTilesetJsonWriter::TilesetWriter::getExtensions),
           py::return_value_policy::reference_internal)
       .def(
           "write_tileset",
-          &Cesium3DTilesWriter::TilesetWriter::writeTileset,
+          &CesiumTilesetJsonWriter::TilesetWriter::writeTileset,
           py::arg("tileset"),
-          py::arg("options") = Cesium3DTilesWriter::TilesetWriterOptions());
+          py::arg("options") = CesiumTilesetJsonWriter::TilesetWriterOptions());
 
-  py::class_<Cesium3DTilesWriter::SubtreeWriter>(m, "SubtreeWriter")
+  py::class_<CesiumTilesetJsonWriter::SubtreeWriter>(m, "SubtreeWriter")
       .def(py::init<>())
       .def_property_readonly(
           "extensions",
           py::overload_cast<>(
-              &Cesium3DTilesWriter::SubtreeWriter::getExtensions),
+              &CesiumTilesetJsonWriter::SubtreeWriter::getExtensions),
           py::return_value_policy::reference_internal)
       .def(
           "write_subtree_json",
-          &Cesium3DTilesWriter::SubtreeWriter::writeSubtreeJson,
+          &CesiumTilesetJsonWriter::SubtreeWriter::writeSubtreeJson,
           py::arg("subtree"),
-          py::arg("options") = Cesium3DTilesWriter::SubtreeWriterOptions())
+          py::arg("options") = CesiumTilesetJsonWriter::SubtreeWriterOptions())
       .def(
           "write_subtree_binary",
-          [](const Cesium3DTilesWriter::SubtreeWriter& self,
-             const Cesium3DTiles::Subtree& subtree,
+          [](const CesiumTilesetJsonWriter::SubtreeWriter& self,
+             const CesiumTilesetJson::Subtree& subtree,
              py::bytes bufferData,
-             const Cesium3DTilesWriter::SubtreeWriterOptions& options) {
+             const CesiumTilesetJsonWriter::SubtreeWriterOptions& options) {
             std::string bytes = bufferData;
             std::vector<std::byte> data(bytes.size());
             for (size_t i = 0; i < bytes.size(); ++i) {
@@ -123,48 +123,48 @@ void initTiles3dWriterBindings(py::module& m) {
           },
           py::arg("subtree"),
           py::arg("buffer_data"),
-          py::arg("options") = Cesium3DTilesWriter::SubtreeWriterOptions());
+          py::arg("options") = CesiumTilesetJsonWriter::SubtreeWriterOptions());
 
-  py::class_<Cesium3DTilesWriter::SchemaWriter>(m, "SchemaWriter")
+  py::class_<CesiumTilesetJsonWriter::SchemaWriter>(m, "SchemaWriter")
       .def(py::init<>())
       .def_property_readonly(
           "extensions",
           py::overload_cast<>(
-              &Cesium3DTilesWriter::SchemaWriter::getExtensions),
+              &CesiumTilesetJsonWriter::SchemaWriter::getExtensions),
           py::return_value_policy::reference_internal)
       .def(
           "write_schema",
-          &Cesium3DTilesWriter::SchemaWriter::writeSchema,
+          &CesiumTilesetJsonWriter::SchemaWriter::writeSchema,
           py::arg("schema"),
-          py::arg("options") = Cesium3DTilesWriter::SchemaWriterOptions());
+          py::arg("options") = CesiumTilesetJsonWriter::SchemaWriterOptions());
 
   m.def(
       "write_tileset",
-      [](const Cesium3DTiles::Tileset& tileset,
-         const Cesium3DTilesWriter::TilesetWriterOptions& options) {
-        Cesium3DTilesWriter::TilesetWriter writer;
+      [](const CesiumTilesetJson::Tileset& tileset,
+         const CesiumTilesetJsonWriter::TilesetWriterOptions& options) {
+        CesiumTilesetJsonWriter::TilesetWriter writer;
         return writer.writeTileset(tileset, options);
       },
       py::arg("tileset"),
-      py::arg("options") = Cesium3DTilesWriter::TilesetWriterOptions());
+      py::arg("options") = CesiumTilesetJsonWriter::TilesetWriterOptions());
 
   m.def(
       "write_subtree_json",
-      [](const Cesium3DTiles::Subtree& subtree,
-         const Cesium3DTilesWriter::SubtreeWriterOptions& options) {
-        Cesium3DTilesWriter::SubtreeWriter writer;
+      [](const CesiumTilesetJson::Subtree& subtree,
+         const CesiumTilesetJsonWriter::SubtreeWriterOptions& options) {
+        CesiumTilesetJsonWriter::SubtreeWriter writer;
         return writer.writeSubtreeJson(subtree, options);
       },
       py::arg("subtree"),
-      py::arg("options") = Cesium3DTilesWriter::SubtreeWriterOptions());
+      py::arg("options") = CesiumTilesetJsonWriter::SubtreeWriterOptions());
 
   m.def(
       "write_schema",
-      [](const Cesium3DTiles::Schema& schema,
-         const Cesium3DTilesWriter::SchemaWriterOptions& options) {
-        Cesium3DTilesWriter::SchemaWriter writer;
+      [](const CesiumTilesetJson::Schema& schema,
+         const CesiumTilesetJsonWriter::SchemaWriterOptions& options) {
+        CesiumTilesetJsonWriter::SchemaWriter writer;
         return writer.writeSchema(schema, options);
       },
       py::arg("schema"),
-      py::arg("options") = Cesium3DTilesWriter::SchemaWriterOptions());
+      py::arg("options") = CesiumTilesetJsonWriter::SchemaWriterOptions());
 }

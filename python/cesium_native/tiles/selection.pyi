@@ -24,7 +24,7 @@ from ..geospatial import (
     S2CellBoundingVolume,
 )
 from ..gltf import ImageAsset, Ktx2TranscodeTargets, Model
-from ..gltf.reader import GltfSharedAssetSystem
+from ..gltf.reader import GltfSharedAssetSystem, MeshPrimitiveModeOptions, SpzDecoderOptions
 from ..raster_overlays import (
     ActivatedRasterOverlay,
     RasterizedPolygonsOverlay,
@@ -679,6 +679,8 @@ class TilesetContentOptions:
     generate_missing_normals_smooth: bool
     ktx2_transcode_targets: Ktx2TranscodeTargets
     apply_texture_transform: bool
+    primitive_mode_options: MeshPrimitiveModeOptions
+    spz_decoder_options: SpzDecoderOptions
 
 class TilesetOptions:
     credit: str | None

@@ -6,8 +6,28 @@ from typing import Optional
 from ..async_ import AsyncSystem, FutureVoid, IAssetAccessor, NetworkAssetDescriptor
 from . import ImageAsset, Ktx2TranscodeTargets, Model
 
+class SpzDecoderOptions:
+    """How Gaussian splats compressed with SPZ are decoded."""
+
+    def __init__(self) -> None: ...
+    force_float_accessors: bool
+    """Decode every accessor as FLOAT, as cesium-native did before v0.67; default False."""
+    apply_sigmoid_to_opacity: bool
+    preserve_log_scale_values: bool
+
+class MeshPrimitiveModeOptions:
+    """Primitive modes converted to lists (lines, triangles) while reading."""
+
+    def __init__(self) -> None: ...
+    convert_line_strip: bool
+    convert_line_loop: bool
+    convert_triangle_strip: bool
+    convert_triangle_fan: bool
+
 class GltfReaderOptions:
     def __init__(self) -> None: ...
+    primitive_mode_options: MeshPrimitiveModeOptions
+    spz_decoder_options: SpzDecoderOptions
     decode_data_urls: bool
     clear_decoded_data_urls: bool
     decode_embedded_images: bool

@@ -5,11 +5,11 @@
 #include <CesiumGeospatial/BoundingRegion.h>
 #include <CesiumGeospatial/Ellipsoid.h>
 #include <CesiumGltf/Buffer.h>
-#include <CesiumGltf/ImageAsset.h>
+#include <CesiumImage/ImageAsset.h>
 #include <CesiumGltf/Model.h>
 #include <CesiumGltf/Node.h>
 #include <CesiumGltfContent/GltfUtilities.h>
-#include <CesiumGltfContent/ImageManipulation.h>
+#include <CesiumImage/ImageManipulation.h>
 #include <CesiumGltfContent/SkirtMeshMetadata.h>
 
 #include <pybind11/numpy.h>
@@ -78,15 +78,15 @@ static py::list intersectRaysGltfModel(
 }
 
 void initGltfContentBindings(py::module& m) {
-  py::class_<CesiumGltfContent::PixelRectangle>(m, "PixelRectangle")
+  py::class_<CesiumImage::PixelRectangle>(m, "PixelRectangle")
       .def(py::init<>())
-      .def_readwrite("x", &CesiumGltfContent::PixelRectangle::x)
-      .def_readwrite("y", &CesiumGltfContent::PixelRectangle::y)
-      .def_readwrite("width", &CesiumGltfContent::PixelRectangle::width)
-      .def_readwrite("height", &CesiumGltfContent::PixelRectangle::height)
+      .def_readwrite("x", &CesiumImage::PixelRectangle::x)
+      .def_readwrite("y", &CesiumImage::PixelRectangle::y)
+      .def_readwrite("width", &CesiumImage::PixelRectangle::width)
+      .def_readwrite("height", &CesiumImage::PixelRectangle::height)
       .def(
           "__repr__",
-          [](const CesiumGltfContent::PixelRectangle& self) {
+          [](const CesiumImage::PixelRectangle& self) {
             return "PixelRectangle(x=" + std::to_string(self.x) +
                    ", y=" + std::to_string(self.y) +
                    ", width=" + std::to_string(self.width) +
@@ -94,21 +94,21 @@ void initGltfContentBindings(py::module& m) {
           })
       .def(
           "__eq__",
-          [](const CesiumGltfContent::PixelRectangle& a,
-             const CesiumGltfContent::PixelRectangle& b) {
+          [](const CesiumImage::PixelRectangle& a,
+             const CesiumImage::PixelRectangle& b) {
             return a.x == b.x && a.y == b.y && a.width == b.width &&
                    a.height == b.height;
           },
           py::is_operator())
       .def(
           "__ne__",
-          [](const CesiumGltfContent::PixelRectangle& a,
-             const CesiumGltfContent::PixelRectangle& b) {
+          [](const CesiumImage::PixelRectangle& a,
+             const CesiumImage::PixelRectangle& b) {
             return a.x != b.x || a.y != b.y || a.width != b.width ||
                    a.height != b.height;
           },
           py::is_operator())
-      .def("__hash__", [](const CesiumGltfContent::PixelRectangle& self) {
+      .def("__hash__", [](const CesiumImage::PixelRectangle& self) {
         std::size_t seed = 0;
         seed ^= std::hash<int32_t>{}(self.x) + 0x9e3779b9 + (seed << 6) +
                 (seed >> 2);
@@ -121,17 +121,17 @@ void initGltfContentBindings(py::module& m) {
         return seed;
       });
 
-  py::class_<CesiumGltfContent::ImageManipulation>(m, "ImageManipulation")
+  py::class_<CesiumImage::ImageManipulation>(m, "ImageManipulation")
       .def_static(
           "blit_image",
-          &CesiumGltfContent::ImageManipulation::blitImage,
+          &CesiumImage::ImageManipulation::blitImage,
           py::arg("target"),
           py::arg("target_pixels"),
           py::arg("source"),
           py::arg("source_pixels"))
-      .def_static("save_png", [](const CesiumGltf::ImageAsset& image) {
+      .def_static("save_png", [](const CesiumImage::ImageAsset& image) {
         return CesiumPython::vectorToBytes(
-            CesiumGltfContent::ImageManipulation::savePng(image));
+            CesiumImage::ImageManipulation::savePng(image));
       });
 
   py::class_<CesiumGltfContent::GltfUtilities>(m, "GltfUtilities")
