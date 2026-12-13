@@ -12,6 +12,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <queue>
 #include <span>
 #include <string>
@@ -46,7 +47,13 @@ class ThreadPoolAssetAccessor final : public CesiumAsync::IAssetAccessor {
   // slowest request under way, and for ever when answering that request needs
   // the GIL. The threads finish the requests they have and those still
   // queued, then end.
+  //
+  // The state also owns the pool's AsyncSystem. cesium-native's worker tasks
+  // hold a plain pointer into it (TaskScheduler::schedule captures `this`), so
+  // it has to outlive every task: the last thread to end lets go of it, or the
+  // wrapper's destructor when no thread is running.
   struct State {
+    std::optional<CesiumAsync::AsyncSystem> asyncSystem;
     std::mutex mutex;
     std::condition_variable cv;
     std::queue<std::function<void()>> tasks;
@@ -64,14 +71,6 @@ class ThreadPoolAssetAccessor final : public CesiumAsync::IAssetAccessor {
       _pState->maxThreads = maxThreads < 1 ? 1 : maxThreads;
     }
 
-    ~Pool() override {
-      {
-        std::lock_guard<std::mutex> lock(_pState->mutex);
-        _pState->shutdown = true;
-      }
-      _pState->cv.notify_all();
-    }
-
     void startTask(std::function<void()> f) override {
       {
         std::lock_guard<std::mutex> lock(_pState->mutex);
@@ -81,7 +80,7 @@ class ThreadPoolAssetAccessor final : public CesiumAsync::IAssetAccessor {
         if (_pState->tasks.size() > _pState->idle &&
             _pState->threadCount < _pState->maxThreads) {
           ++_pState->threadCount;
-          std::thread([pState = _pState]() { workerLoop(*pState); }).detach();
+          std::thread([pState = _pState]() { workerLoop(pState); }).detach();
         }
       }
       _pState->cv.notify_one();
@@ -90,7 +89,8 @@ class ThreadPoolAssetAccessor final : public CesiumAsync::IAssetAccessor {
     const std::shared_ptr<State>& state() const noexcept { return _pState; }
 
   private:
-    static void workerLoop(State& state) {
+    static void workerLoop(const std::shared_ptr<State>& pState) {
+      State& state = *pState;
       std::unique_lock<std::mutex> lock(state.mutex);
       while (true) {
         ++state.idle;
@@ -100,9 +100,13 @@ class ThreadPoolAssetAccessor final : public CesiumAsync::IAssetAccessor {
         });
         --state.idle;
         if (state.tasks.empty()) {
-          // the pool is gone and nothing is left to do
-          --state.threadCount;
-          return;
+          // the wrapper is gone and nothing is left to do
+          std::optional<CesiumAsync::AsyncSystem> last;
+          if (--state.threadCount == 0) {
+            last.swap(state.asyncSystem);
+          }
+          lock.unlock();
+          return; // `last` goes here, outside the lock and outside any task
         }
         std::function<void()> task = std::move(state.tasks.front());
         state.tasks.pop();
@@ -130,7 +134,22 @@ public:
       : _pAssetAccessor(pAssetAccessor),
         _pPool(std::make_shared<Pool>(
             maxThreads < 1 ? size_t(1) : size_t(maxThreads))),
-        _asyncSystem(_pPool) {}
+        _pState(_pPool->state()) {
+    this->_pState->asyncSystem.emplace(this->_pPool);
+    this->_pPool.reset(); // the AsyncSystem keeps it
+  }
+
+  ~ThreadPoolAssetAccessor() override {
+    std::optional<CesiumAsync::AsyncSystem> last;
+    {
+      std::lock_guard<std::mutex> lock(this->_pState->mutex);
+      this->_pState->shutdown = true;
+      if (this->_pState->threadCount == 0) {
+        last.swap(this->_pState->asyncSystem);
+      }
+    }
+    this->_pState->cv.notify_all();
+  }
 
   CesiumAsync::Future<std::shared_ptr<CesiumAsync::IAssetRequest>> get(
       const CesiumAsync::AsyncSystem& asyncSystem,
@@ -138,7 +157,7 @@ public:
       const std::vector<THeader>& headers) override {
     return this->forward(
         asyncSystem,
-        this->_pAssetAccessor->get(this->_asyncSystem, url, headers));
+        this->_pAssetAccessor->get(*this->_pState->asyncSystem, url, headers));
   }
 
   CesiumAsync::Future<std::shared_ptr<CesiumAsync::IAssetRequest>> request(
@@ -150,47 +169,52 @@ public:
     return this->forward(
         asyncSystem,
         this->_pAssetAccessor
-            ->request(this->_asyncSystem, verb, url, headers, contentPayload));
+            ->request(
+                *this->_pState->asyncSystem,
+                verb,
+                url,
+                headers,
+                contentPayload));
   }
 
   void tick() noexcept override { this->_pAssetAccessor->tick(); }
 
   size_t getMaxThreads() const {
-    std::lock_guard<std::mutex> lock(this->_pPool->state()->mutex);
-    return this->_pPool->state()->maxThreads;
+    std::lock_guard<std::mutex> lock(this->_pState->mutex);
+    return this->_pState->maxThreads;
   }
 
   void setMaxThreads(int maxThreads) {
     {
-      std::lock_guard<std::mutex> lock(this->_pPool->state()->mutex);
-      this->_pPool->state()->maxThreads =
+      std::lock_guard<std::mutex> lock(this->_pState->mutex);
+      this->_pState->maxThreads =
           maxThreads < 1 ? size_t(1) : size_t(maxThreads);
     }
-    this->_pPool->state()->cv.notify_all();
+    this->_pState->cv.notify_all();
   }
 
   /** Requests a thread is working on right now. */
   size_t getActiveRequests() const {
-    std::lock_guard<std::mutex> lock(this->_pPool->state()->mutex);
-    return this->_pPool->state()->running;
+    std::lock_guard<std::mutex> lock(this->_pState->mutex);
+    return this->_pState->running;
   }
 
   /** Requests waiting for a thread. */
   size_t getQueuedRequests() const {
-    std::lock_guard<std::mutex> lock(this->_pPool->state()->mutex);
-    return this->_pPool->state()->tasks.size();
+    std::lock_guard<std::mutex> lock(this->_pState->mutex);
+    return this->_pState->tasks.size();
   }
 
   /** Requests answered (or failed) since the accessor was created. */
   uint64_t getCompletedRequests() const {
-    std::lock_guard<std::mutex> lock(this->_pPool->state()->mutex);
-    return this->_pPool->state()->completed;
+    std::lock_guard<std::mutex> lock(this->_pState->mutex);
+    return this->_pState->completed;
   }
 
   /** Threads started so far. */
   size_t getThreadCount() const {
-    std::lock_guard<std::mutex> lock(this->_pPool->state()->mutex);
-    return this->_pPool->state()->threadCount;
+    std::lock_guard<std::mutex> lock(this->_pState->mutex);
+    return this->_pState->threadCount;
   }
 
 private:
@@ -219,8 +243,8 @@ private:
   }
 
   std::shared_ptr<CesiumAsync::IAssetAccessor> _pAssetAccessor;
-  std::shared_ptr<Pool> _pPool;
-  CesiumAsync::AsyncSystem _asyncSystem;
+  std::shared_ptr<Pool> _pPool; // only while constructing
+  std::shared_ptr<State> _pState;
 };
 
 } // namespace CesiumPython
