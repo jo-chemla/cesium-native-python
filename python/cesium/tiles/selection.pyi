@@ -121,21 +121,25 @@ class IPrepareRendererResources:
 class TilesetExternals:
     """External interfaces needed to construct a ``Tileset``.
 
-    Example — replicate what ``TilesetLayer.from_ellipsoid()`` does::
+    Example (``examples/minimal_preparer.py`` is the runnable version)::
 
-        from argus import TaskProcessor, PrepareRendererResources, TilesetLayer
-        from cesium.async_ import AsyncSystem
+        from cesium.async_ import AsyncSystem, NativeTaskProcessor
         from cesium.curl import CurlAssetAccessor
-        from cesium.tiles.selection import TilesetExternals, Tileset
+        from cesium.tiles.selection import (
+            IPrepareRendererResources, Tileset, TilesetExternals)
+        from cesium.utility import CreditSystem
 
-        tp   = TaskProcessor()
-        asys = AsyncSystem(tp)
-        acc  = CurlAssetAccessor()
-        # PrepareRendererResources needs a TilesetLayer for content extraction
-        layer = TilesetLayer(...)
-        prr  = PrepareRendererResources(layer)
-        ext  = TilesetExternals(acc, prr, asys)
-        ts   = Tileset(ext, "https://example.com/tileset.json")
+        class Preparer(IPrepareRendererResources):
+            def prepare_in_load_thread(self, async_system, result, transform):
+                return result.model          # or anything built from it
+            def prepare_in_main_thread(self, tile, load_thread_result):
+                return load_thread_result
+            def free_tile(self, tile, load_thread_result, main_thread_result):
+                pass
+
+        asys = AsyncSystem(NativeTaskProcessor())
+        ext = TilesetExternals(CurlAssetAccessor(), Preparer(), asys, CreditSystem())
+        ts = Tileset(ext, "https://example.com/tileset.json")
     """
     def __init__(
         self,
@@ -164,6 +168,25 @@ class RasterizedPolygonsTileExcluder(ITileExcluder):
     def __init__(self, overlay: RasterizedPolygonsOverlay) -> None: ...
     @property
     def overlay(self) -> RasterizedPolygonsOverlay: ...
+
+class BoxTileExcluder(ITileExcluder):
+    """Excludes tiles entirely inside (or outside) oriented boxes, in C++.
+
+    ``boxes``: shape (N, 3, 4) or (3, 4), the three rows of the matrix that
+    takes ECEF to each box's own [-1, 1] cube.
+    """
+    def __init__(
+        self,
+        boxes: npt.ArrayLike,
+        inside: bool = True,
+        all: bool = False,
+        ellipsoid: Ellipsoid = ...,
+    ) -> None: ...
+    def __len__(self) -> int: ...
+    @property
+    def inside(self) -> bool: ...
+    @property
+    def all(self) -> bool: ...
 
 class TilesetContentLoaderFactory:
     def __init__(self) -> None: ...
