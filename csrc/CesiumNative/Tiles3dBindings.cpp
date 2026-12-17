@@ -1,37 +1,37 @@
 #include "JsonConversions.h"
 #include "NumpyConversions.h"
 
-#include <Cesium3DTiles/Asset.h>
-#include <Cesium3DTiles/Availability.h>
-#include <Cesium3DTiles/BoundingVolume.h>
-#include <Cesium3DTiles/Buffer.h>
-#include <Cesium3DTiles/BufferCesium.h>
-#include <Cesium3DTiles/BufferView.h>
-#include <Cesium3DTiles/Class.h>
-#include <Cesium3DTiles/ClassProperty.h>
-#include <Cesium3DTiles/ClassStatistics.h>
-#include <Cesium3DTiles/Content.h>
-#include <Cesium3DTiles/Enum.h>
-#include <Cesium3DTiles/EnumValue.h>
-#include <Cesium3DTiles/Extension3dTilesBoundingVolumeCylinder.h>
-#include <Cesium3DTiles/Extension3dTilesBoundingVolumeS2.h>
-#include <Cesium3DTiles/Extension3dTilesEllipsoid.h>
-#include <Cesium3DTiles/ExtensionContent3dTilesContentVoxels.h>
-#include <Cesium3DTiles/GroupMetadata.h>
-#include <Cesium3DTiles/ImplicitTiling.h>
-#include <Cesium3DTiles/MetadataEntity.h>
-#include <Cesium3DTiles/MetadataQuery.h>
-#include <Cesium3DTiles/Padding.h>
-#include <Cesium3DTiles/Properties.h>
-#include <Cesium3DTiles/PropertyStatistics.h>
-#include <Cesium3DTiles/PropertyTable.h>
-#include <Cesium3DTiles/PropertyTableProperty.h>
-#include <Cesium3DTiles/Schema.h>
-#include <Cesium3DTiles/Statistics.h>
-#include <Cesium3DTiles/Subtree.h>
-#include <Cesium3DTiles/Subtrees.h>
-#include <Cesium3DTiles/Tile.h>
-#include <Cesium3DTiles/Tileset.h>
+#include <CesiumTilesetJson/Asset.h>
+#include <CesiumTilesetJson/Availability.h>
+#include <CesiumTilesetJson/BoundingVolume.h>
+#include <CesiumTilesetJson/Buffer.h>
+#include <CesiumTilesetJson/BufferCesium.h>
+#include <CesiumTilesetJson/BufferView.h>
+#include <CesiumTilesetJson/Class.h>
+#include <CesiumTilesetJson/ClassProperty.h>
+#include <CesiumTilesetJson/ClassStatistics.h>
+#include <CesiumTilesetJson/Content.h>
+#include <CesiumTilesetJson/Enum.h>
+#include <CesiumTilesetJson/EnumValue.h>
+#include <CesiumTilesetJson/Extension3dTilesBoundingVolumeCylinder.h>
+#include <CesiumTilesetJson/Extension3dTilesBoundingVolumeS2.h>
+#include <CesiumTilesetJson/Extension3dTilesEllipsoid.h>
+#include <CesiumTilesetJson/ExtensionContent3dTilesContentVoxels.h>
+#include <CesiumTilesetJson/GroupMetadata.h>
+#include <CesiumTilesetJson/ImplicitTiling.h>
+#include <CesiumTilesetJson/MetadataEntity.h>
+#include <CesiumTilesetJson/MetadataQuery.h>
+#include <CesiumTilesetJson/Padding.h>
+#include <CesiumTilesetJson/Properties.h>
+#include <CesiumTilesetJson/PropertyStatistics.h>
+#include <CesiumTilesetJson/PropertyTable.h>
+#include <CesiumTilesetJson/PropertyTableProperty.h>
+#include <CesiumTilesetJson/Schema.h>
+#include <CesiumTilesetJson/Statistics.h>
+#include <CesiumTilesetJson/Subtree.h>
+#include <CesiumTilesetJson/Subtrees.h>
+#include <CesiumTilesetJson/Tile.h>
+#include <CesiumTilesetJson/Tileset.h>
 
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
@@ -44,409 +44,410 @@
 namespace py = pybind11;
 
 void initTiles3dBindings(py::module& m) {
-  py::class_<Cesium3DTiles::BufferCesium>(m, "BufferCesium")
+  py::class_<CesiumTilesetJson::BufferCesium>(m, "BufferCesium")
       .def(py::init<>())
       .def_property(
           "data",
-          [](const Cesium3DTiles::BufferCesium& self) {
+          [](const CesiumTilesetJson::BufferCesium& self) {
             return CesiumPython::vectorToBytes(self.data);
           },
-          [](Cesium3DTiles::BufferCesium& self, const py::bytes& value) {
+          [](CesiumTilesetJson::BufferCesium& self, const py::bytes& value) {
             self.data = CesiumPython::bytesToVector(value);
           });
 
-  py::class_<Cesium3DTiles::Buffer>(m, "Buffer")
+  py::class_<CesiumTilesetJson::Buffer>(m, "Buffer")
       .def(py::init<>())
-      .def_readwrite("cesium", &Cesium3DTiles::Buffer::cesium)
+      .def_readwrite("cesium", &CesiumTilesetJson::Buffer::cesium)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::Buffer::getSizeBytes);
+          &CesiumTilesetJson::Buffer::getSizeBytes);
 
-  py::class_<Cesium3DTiles::BoundingVolume>(m, "BoundingVolume")
+  py::class_<CesiumTilesetJson::BoundingVolume>(m, "BoundingVolume")
       .def(py::init<>())
-      .def_readwrite("box", &Cesium3DTiles::BoundingVolume::box)
-      .def_readwrite("region", &Cesium3DTiles::BoundingVolume::region)
-      .def_readwrite("sphere", &Cesium3DTiles::BoundingVolume::sphere)
+      .def_readwrite("box", &CesiumTilesetJson::BoundingVolume::box)
+      .def_readwrite("region", &CesiumTilesetJson::BoundingVolume::region)
+      .def_readwrite("sphere", &CesiumTilesetJson::BoundingVolume::sphere)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::BoundingVolume::getSizeBytes);
+          &CesiumTilesetJson::BoundingVolume::getSizeBytes);
 
-  py::class_<Cesium3DTiles::EnumValue>(m, "EnumValue")
+  py::class_<CesiumTilesetJson::EnumValue>(m, "EnumValue")
       .def(py::init<>())
-      .def_readwrite("name", &Cesium3DTiles::EnumValue::name)
-      .def_readwrite("description", &Cesium3DTiles::EnumValue::description)
-      .def_readwrite("value", &Cesium3DTiles::EnumValue::value)
+      .def_readwrite("name", &CesiumTilesetJson::EnumValue::name)
+      .def_readwrite("description", &CesiumTilesetJson::EnumValue::description)
+      .def_readwrite("value", &CesiumTilesetJson::EnumValue::value)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::EnumValue::getSizeBytes);
+          &CesiumTilesetJson::EnumValue::getSizeBytes);
 
-  py::class_<Cesium3DTiles::ClassProperty>(m, "ClassProperty")
+  py::class_<CesiumTilesetJson::ClassProperty>(m, "ClassProperty")
       .def(py::init<>())
-      .def_readwrite("name", &Cesium3DTiles::ClassProperty::name)
-      .def_readwrite("description", &Cesium3DTiles::ClassProperty::description)
-      .def_readwrite("type", &Cesium3DTiles::ClassProperty::type)
+      .def_readwrite("name", &CesiumTilesetJson::ClassProperty::name)
+      .def_readwrite("description", &CesiumTilesetJson::ClassProperty::description)
+      .def_readwrite("type", &CesiumTilesetJson::ClassProperty::type)
       .def_readwrite(
           "component_type",
-          &Cesium3DTiles::ClassProperty::componentType)
-      .def_readwrite("enum_type", &Cesium3DTiles::ClassProperty::enumType)
-      .def_readwrite("array", &Cesium3DTiles::ClassProperty::array)
-      .def_readwrite("count", &Cesium3DTiles::ClassProperty::count)
-      .def_readwrite("normalized", &Cesium3DTiles::ClassProperty::normalized)
-      .def_readwrite("offset", &Cesium3DTiles::ClassProperty::offset)
-      .def_readwrite("scale", &Cesium3DTiles::ClassProperty::scale)
-      .def_readwrite("max", &Cesium3DTiles::ClassProperty::max)
-      .def_readwrite("min", &Cesium3DTiles::ClassProperty::min)
-      .def_readwrite("required", &Cesium3DTiles::ClassProperty::required)
-      .def_readwrite("no_data", &Cesium3DTiles::ClassProperty::noData)
+          &CesiumTilesetJson::ClassProperty::componentType)
+      .def_readwrite("enum_type", &CesiumTilesetJson::ClassProperty::enumType)
+      .def_readwrite("array", &CesiumTilesetJson::ClassProperty::array)
+      .def_readwrite("count", &CesiumTilesetJson::ClassProperty::count)
+      .def_readwrite("normalized", &CesiumTilesetJson::ClassProperty::normalized)
+      .def_readwrite("offset", &CesiumTilesetJson::ClassProperty::offset)
+      .def_readwrite("scale", &CesiumTilesetJson::ClassProperty::scale)
+      .def_readwrite("max", &CesiumTilesetJson::ClassProperty::max)
+      .def_readwrite("min", &CesiumTilesetJson::ClassProperty::min)
+      .def_readwrite("required", &CesiumTilesetJson::ClassProperty::required)
+      .def_readwrite("no_data", &CesiumTilesetJson::ClassProperty::noData)
       .def_readwrite(
           "default_property",
-          &Cesium3DTiles::ClassProperty::defaultProperty)
-      .def_readwrite("semantic", &Cesium3DTiles::ClassProperty::semantic)
+          &CesiumTilesetJson::ClassProperty::defaultProperty)
+      .def_readwrite("semantic", &CesiumTilesetJson::ClassProperty::semantic)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::ClassProperty::getSizeBytes);
+          &CesiumTilesetJson::ClassProperty::getSizeBytes);
 
-  py::class_<Cesium3DTiles::PropertyTableProperty>(m, "PropertyTableProperty")
+  py::class_<CesiumTilesetJson::PropertyTableProperty>(m, "PropertyTableProperty")
       .def(py::init<>())
-      .def_readwrite("values", &Cesium3DTiles::PropertyTableProperty::values)
+      .def_readwrite("values", &CesiumTilesetJson::PropertyTableProperty::values)
       .def_readwrite(
           "array_offsets",
-          &Cesium3DTiles::PropertyTableProperty::arrayOffsets)
+          &CesiumTilesetJson::PropertyTableProperty::arrayOffsets)
       .def_readwrite(
           "string_offsets",
-          &Cesium3DTiles::PropertyTableProperty::stringOffsets)
+          &CesiumTilesetJson::PropertyTableProperty::stringOffsets)
       .def_readwrite(
           "array_offset_type",
-          &Cesium3DTiles::PropertyTableProperty::arrayOffsetType)
+          &CesiumTilesetJson::PropertyTableProperty::arrayOffsetType)
       .def_readwrite(
           "string_offset_type",
-          &Cesium3DTiles::PropertyTableProperty::stringOffsetType)
-      .def_readwrite("offset", &Cesium3DTiles::PropertyTableProperty::offset)
-      .def_readwrite("scale", &Cesium3DTiles::PropertyTableProperty::scale)
-      .def_readwrite("max", &Cesium3DTiles::PropertyTableProperty::max)
-      .def_readwrite("min", &Cesium3DTiles::PropertyTableProperty::min)
+          &CesiumTilesetJson::PropertyTableProperty::stringOffsetType)
+      .def_readwrite("offset", &CesiumTilesetJson::PropertyTableProperty::offset)
+      .def_readwrite("scale", &CesiumTilesetJson::PropertyTableProperty::scale)
+      .def_readwrite("max", &CesiumTilesetJson::PropertyTableProperty::max)
+      .def_readwrite("min", &CesiumTilesetJson::PropertyTableProperty::min)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::PropertyTableProperty::getSizeBytes);
+          &CesiumTilesetJson::PropertyTableProperty::getSizeBytes);
 
-  py::class_<Cesium3DTiles::Class>(m, "Class")
+  py::class_<CesiumTilesetJson::Class>(m, "Class")
       .def(py::init<>())
-      .def_readwrite("name", &Cesium3DTiles::Class::name)
-      .def_readwrite("description", &Cesium3DTiles::Class::description)
-      .def_readwrite("properties", &Cesium3DTiles::Class::properties)
-      .def_readwrite("parent", &Cesium3DTiles::Class::parent)
-      .def_property_readonly("size_bytes", &Cesium3DTiles::Class::getSizeBytes);
+      .def_readwrite("name", &CesiumTilesetJson::Class::name)
+      .def_readwrite("description", &CesiumTilesetJson::Class::description)
+      .def_readwrite("properties", &CesiumTilesetJson::Class::properties)
+      .def_readwrite("parent", &CesiumTilesetJson::Class::parent)
+      .def_property_readonly("size_bytes", &CesiumTilesetJson::Class::getSizeBytes);
 
-  py::class_<Cesium3DTiles::Enum>(m, "Enum")
+  py::class_<CesiumTilesetJson::Enum>(m, "Enum")
       .def(py::init<>())
-      .def_readwrite("name", &Cesium3DTiles::Enum::name)
-      .def_readwrite("description", &Cesium3DTiles::Enum::description)
-      .def_readwrite("value_type", &Cesium3DTiles::Enum::valueType)
-      .def_readwrite("values", &Cesium3DTiles::Enum::values)
-      .def_property_readonly("size_bytes", &Cesium3DTiles::Enum::getSizeBytes);
+      .def_readwrite("name", &CesiumTilesetJson::Enum::name)
+      .def_readwrite("description", &CesiumTilesetJson::Enum::description)
+      .def_readwrite("value_type", &CesiumTilesetJson::Enum::valueType)
+      .def_readwrite("values", &CesiumTilesetJson::Enum::values)
+      .def_property_readonly("size_bytes", &CesiumTilesetJson::Enum::getSizeBytes);
 
-  py::class_<Cesium3DTiles::MetadataEntity>(m, "MetadataEntity")
+  py::class_<CesiumTilesetJson::MetadataEntity>(m, "MetadataEntity")
       .def(py::init<>())
       .def_readwrite(
           "class_property",
-          &Cesium3DTiles::MetadataEntity::classProperty)
-      .def_readwrite("properties", &Cesium3DTiles::MetadataEntity::properties)
+          &CesiumTilesetJson::MetadataEntity::classProperty)
+      .def_readwrite("properties", &CesiumTilesetJson::MetadataEntity::properties)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::MetadataEntity::getSizeBytes);
+          &CesiumTilesetJson::MetadataEntity::getSizeBytes);
 
-  py::class_<Cesium3DTiles::Availability>(m, "Availability")
+  py::class_<CesiumTilesetJson::Availability>(m, "Availability")
       .def(py::init<>())
-      .def_readwrite("bitstream", &Cesium3DTiles::Availability::bitstream)
+      .def_readwrite("bitstream", &CesiumTilesetJson::Availability::bitstream)
       .def_readwrite(
           "available_count",
-          &Cesium3DTiles::Availability::availableCount)
-      .def_readwrite("constant", &Cesium3DTiles::Availability::constant)
+          &CesiumTilesetJson::Availability::availableCount)
+      .def_readwrite("constant", &CesiumTilesetJson::Availability::constant)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::Availability::getSizeBytes);
+          &CesiumTilesetJson::Availability::getSizeBytes);
 
-  py::class_<Cesium3DTiles::BufferView>(m, "BufferView")
+  py::class_<CesiumTilesetJson::BufferView>(m, "BufferView")
       .def(py::init<>())
-      .def_readwrite("buffer", &Cesium3DTiles::BufferView::buffer)
-      .def_readwrite("byte_offset", &Cesium3DTiles::BufferView::byteOffset)
-      .def_readwrite("byte_length", &Cesium3DTiles::BufferView::byteLength)
-      .def_readwrite("name", &Cesium3DTiles::BufferView::name)
+      .def_readwrite("buffer", &CesiumTilesetJson::BufferView::buffer)
+      .def_readwrite("byte_offset", &CesiumTilesetJson::BufferView::byteOffset)
+      .def_readwrite("byte_length", &CesiumTilesetJson::BufferView::byteLength)
+      .def_readwrite("name", &CesiumTilesetJson::BufferView::name)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::BufferView::getSizeBytes);
+          &CesiumTilesetJson::BufferView::getSizeBytes);
 
-  py::class_<Cesium3DTiles::PropertyTable>(m, "PropertyTable")
+  py::class_<CesiumTilesetJson::PropertyTable>(m, "PropertyTable")
       .def(py::init<>())
-      .def_readwrite("name", &Cesium3DTiles::PropertyTable::name)
+      .def_readwrite("name", &CesiumTilesetJson::PropertyTable::name)
       .def_readwrite(
           "class_property",
-          &Cesium3DTiles::PropertyTable::classProperty)
-      .def_readwrite("count", &Cesium3DTiles::PropertyTable::count)
-      .def_readwrite("properties", &Cesium3DTiles::PropertyTable::properties)
+          &CesiumTilesetJson::PropertyTable::classProperty)
+      .def_readwrite("count", &CesiumTilesetJson::PropertyTable::count)
+      .def_readwrite("properties", &CesiumTilesetJson::PropertyTable::properties)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::PropertyTable::getSizeBytes);
+          &CesiumTilesetJson::PropertyTable::getSizeBytes);
 
-  py::class_<Cesium3DTiles::PropertyStatistics>(m, "PropertyStatistics")
+  py::class_<CesiumTilesetJson::PropertyStatistics>(m, "PropertyStatistics")
       .def(py::init<>())
-      .def_readwrite("min", &Cesium3DTiles::PropertyStatistics::min)
-      .def_readwrite("max", &Cesium3DTiles::PropertyStatistics::max)
-      .def_readwrite("mean", &Cesium3DTiles::PropertyStatistics::mean)
-      .def_readwrite("median", &Cesium3DTiles::PropertyStatistics::median)
+      .def_readwrite("min", &CesiumTilesetJson::PropertyStatistics::min)
+      .def_readwrite("max", &CesiumTilesetJson::PropertyStatistics::max)
+      .def_readwrite("mean", &CesiumTilesetJson::PropertyStatistics::mean)
+      .def_readwrite("median", &CesiumTilesetJson::PropertyStatistics::median)
       .def_readwrite(
           "standard_deviation",
-          &Cesium3DTiles::PropertyStatistics::standardDeviation)
-      .def_readwrite("variance", &Cesium3DTiles::PropertyStatistics::variance)
-      .def_readwrite("sum", &Cesium3DTiles::PropertyStatistics::sum)
+          &CesiumTilesetJson::PropertyStatistics::standardDeviation)
+      .def_readwrite("variance", &CesiumTilesetJson::PropertyStatistics::variance)
+      .def_readwrite("sum", &CesiumTilesetJson::PropertyStatistics::sum)
       .def_readwrite(
           "occurrences",
-          &Cesium3DTiles::PropertyStatistics::occurrences)
+          &CesiumTilesetJson::PropertyStatistics::occurrences)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::PropertyStatistics::getSizeBytes);
+          &CesiumTilesetJson::PropertyStatistics::getSizeBytes);
 
-  py::class_<Cesium3DTiles::ClassStatistics>(m, "ClassStatistics")
+  py::class_<CesiumTilesetJson::ClassStatistics>(m, "ClassStatistics")
       .def(py::init<>())
-      .def_readwrite("count", &Cesium3DTiles::ClassStatistics::count)
-      .def_readwrite("properties", &Cesium3DTiles::ClassStatistics::properties)
+      .def_readwrite("count", &CesiumTilesetJson::ClassStatistics::count)
+      .def_readwrite("properties", &CesiumTilesetJson::ClassStatistics::properties)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::ClassStatistics::getSizeBytes);
+          &CesiumTilesetJson::ClassStatistics::getSizeBytes);
 
-  py::class_<Cesium3DTiles::Statistics>(m, "Statistics")
+  py::class_<CesiumTilesetJson::Statistics>(m, "Statistics")
       .def(py::init<>())
-      .def_readwrite("classes", &Cesium3DTiles::Statistics::classes)
+      .def_readwrite("classes", &CesiumTilesetJson::Statistics::classes)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::Statistics::getSizeBytes);
+          &CesiumTilesetJson::Statistics::getSizeBytes);
 
-  py::class_<Cesium3DTiles::Properties>(m, "Properties")
+  py::class_<CesiumTilesetJson::Properties>(m, "Properties")
       .def(py::init<>())
-      .def_readwrite("maximum", &Cesium3DTiles::Properties::maximum)
-      .def_readwrite("minimum", &Cesium3DTiles::Properties::minimum)
+      .def_readwrite("maximum", &CesiumTilesetJson::Properties::maximum)
+      .def_readwrite("minimum", &CesiumTilesetJson::Properties::minimum)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::Properties::getSizeBytes);
+          &CesiumTilesetJson::Properties::getSizeBytes);
 
-  py::class_<Cesium3DTiles::GroupMetadata, Cesium3DTiles::MetadataEntity>(
+  py::class_<CesiumTilesetJson::GroupMetadata, CesiumTilesetJson::MetadataEntity>(
       m,
       "GroupMetadata")
       .def(py::init<>())
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::GroupMetadata::getSizeBytes);
+          &CesiumTilesetJson::GroupMetadata::getSizeBytes);
 
-  py::class_<Cesium3DTiles::Asset>(m, "Asset")
+  py::class_<CesiumTilesetJson::Asset>(m, "Asset")
       .def(py::init<>())
-      .def_readwrite("version", &Cesium3DTiles::Asset::version)
-      .def_readwrite("tileset_version", &Cesium3DTiles::Asset::tilesetVersion)
-      .def_property_readonly("size_bytes", &Cesium3DTiles::Asset::getSizeBytes);
+      .def_readwrite("version", &CesiumTilesetJson::Asset::version)
+      .def_readwrite("tileset_version", &CesiumTilesetJson::Asset::tilesetVersion)
+      .def_property_readonly("size_bytes", &CesiumTilesetJson::Asset::getSizeBytes);
 
-  py::class_<Cesium3DTiles::Subtrees>(m, "Subtrees")
+  py::class_<CesiumTilesetJson::Subtrees>(m, "Subtrees")
       .def(py::init<>())
-      .def_readwrite("uri", &Cesium3DTiles::Subtrees::uri)
+      .def_readwrite("uri", &CesiumTilesetJson::Subtrees::uri)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::Subtrees::getSizeBytes);
+          &CesiumTilesetJson::Subtrees::getSizeBytes);
 
-  py::class_<Cesium3DTiles::ImplicitTiling>(m, "ImplicitTiling")
+  py::class_<CesiumTilesetJson::ImplicitTiling>(m, "ImplicitTiling")
       .def(py::init<>())
       .def_readwrite(
           "subdivision_scheme",
-          &Cesium3DTiles::ImplicitTiling::subdivisionScheme)
+          &CesiumTilesetJson::ImplicitTiling::subdivisionScheme)
       .def_readwrite(
           "subtree_levels",
-          &Cesium3DTiles::ImplicitTiling::subtreeLevels)
+          &CesiumTilesetJson::ImplicitTiling::subtreeLevels)
       .def_readwrite(
           "available_levels",
-          &Cesium3DTiles::ImplicitTiling::availableLevels)
-      .def_readwrite("subtrees", &Cesium3DTiles::ImplicitTiling::subtrees)
+          &CesiumTilesetJson::ImplicitTiling::availableLevels)
+      .def_readwrite("subtrees", &CesiumTilesetJson::ImplicitTiling::subtrees)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::ImplicitTiling::getSizeBytes);
+          &CesiumTilesetJson::ImplicitTiling::getSizeBytes);
 
-  py::class_<Cesium3DTiles::Content>(m, "Content")
+  py::class_<CesiumTilesetJson::Content>(m, "Content")
       .def(py::init<>())
-      .def_readwrite("bounding_volume", &Cesium3DTiles::Content::boundingVolume)
-      .def_readwrite("uri", &Cesium3DTiles::Content::uri)
-      .def_readwrite("metadata", &Cesium3DTiles::Content::metadata)
-      .def_readwrite("group", &Cesium3DTiles::Content::group)
+      .def_readwrite("bounding_volume", &CesiumTilesetJson::Content::boundingVolume)
+      .def_readwrite("uri", &CesiumTilesetJson::Content::uri)
+      .def_readwrite("metadata", &CesiumTilesetJson::Content::metadata)
+      .def_readwrite("group", &CesiumTilesetJson::Content::group)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::Content::getSizeBytes);
+          &CesiumTilesetJson::Content::getSizeBytes);
 
-  py::class_<Cesium3DTiles::Extension3dTilesBoundingVolumeCylinder>(
+  py::class_<CesiumTilesetJson::Extension3dTilesBoundingVolumeCylinder>(
       m,
       "Extension3dTilesBoundingVolumeCylinder")
       .def(py::init<>())
       .def_readwrite(
           "min_radius",
-          &Cesium3DTiles::Extension3dTilesBoundingVolumeCylinder::minRadius)
+          &CesiumTilesetJson::Extension3dTilesBoundingVolumeCylinder::minRadius)
       .def_readwrite(
           "max_radius",
-          &Cesium3DTiles::Extension3dTilesBoundingVolumeCylinder::maxRadius)
+          &CesiumTilesetJson::Extension3dTilesBoundingVolumeCylinder::maxRadius)
       .def_readwrite(
           "height",
-          &Cesium3DTiles::Extension3dTilesBoundingVolumeCylinder::height)
+          &CesiumTilesetJson::Extension3dTilesBoundingVolumeCylinder::height)
       .def_readwrite(
           "min_angle",
-          &Cesium3DTiles::Extension3dTilesBoundingVolumeCylinder::minAngle)
+          &CesiumTilesetJson::Extension3dTilesBoundingVolumeCylinder::minAngle)
       .def_readwrite(
           "max_angle",
-          &Cesium3DTiles::Extension3dTilesBoundingVolumeCylinder::maxAngle)
+          &CesiumTilesetJson::Extension3dTilesBoundingVolumeCylinder::maxAngle)
       .def_readwrite(
           "translation",
-          &Cesium3DTiles::Extension3dTilesBoundingVolumeCylinder::translation)
+          &CesiumTilesetJson::Extension3dTilesBoundingVolumeCylinder::translation)
       .def_readwrite(
           "rotation",
-          &Cesium3DTiles::Extension3dTilesBoundingVolumeCylinder::rotation)
+          &CesiumTilesetJson::Extension3dTilesBoundingVolumeCylinder::rotation)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::Extension3dTilesBoundingVolumeCylinder::getSizeBytes);
+          &CesiumTilesetJson::Extension3dTilesBoundingVolumeCylinder::getSizeBytes);
 
-  py::class_<Cesium3DTiles::Extension3dTilesBoundingVolumeS2>(
+  py::class_<CesiumTilesetJson::Extension3dTilesBoundingVolumeS2>(
       m,
       "Extension3dTilesBoundingVolumeS2")
       .def(py::init<>())
       .def_readwrite(
           "token",
-          &Cesium3DTiles::Extension3dTilesBoundingVolumeS2::token)
+          &CesiumTilesetJson::Extension3dTilesBoundingVolumeS2::token)
       .def_readwrite(
           "minimum_height",
-          &Cesium3DTiles::Extension3dTilesBoundingVolumeS2::minimumHeight)
+          &CesiumTilesetJson::Extension3dTilesBoundingVolumeS2::minimumHeight)
       .def_readwrite(
           "maximum_height",
-          &Cesium3DTiles::Extension3dTilesBoundingVolumeS2::maximumHeight)
+          &CesiumTilesetJson::Extension3dTilesBoundingVolumeS2::maximumHeight)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::Extension3dTilesBoundingVolumeS2::getSizeBytes);
+          &CesiumTilesetJson::Extension3dTilesBoundingVolumeS2::getSizeBytes);
 
-  py::class_<Cesium3DTiles::Extension3dTilesEllipsoid>(
+  py::class_<CesiumTilesetJson::Extension3dTilesEllipsoid>(
       m,
       "Extension3dTilesEllipsoid")
       .def(py::init<>())
-      .def_readwrite("body", &Cesium3DTiles::Extension3dTilesEllipsoid::body)
-      .def_readwrite("radii", &Cesium3DTiles::Extension3dTilesEllipsoid::radii)
+      .def_readwrite("body", &CesiumTilesetJson::Extension3dTilesEllipsoid::body)
+      .def_readwrite("radii", &CesiumTilesetJson::Extension3dTilesEllipsoid::radii)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::Extension3dTilesEllipsoid::getSizeBytes);
+          &CesiumTilesetJson::Extension3dTilesEllipsoid::getSizeBytes);
 
-  py::class_<Cesium3DTiles::Padding>(m, "Padding")
+  py::class_<CesiumTilesetJson::Padding>(m, "Padding")
       .def(py::init<>())
-      .def_readwrite("before", &Cesium3DTiles::Padding::before)
-      .def_readwrite("after", &Cesium3DTiles::Padding::after)
+      .def_readwrite("before", &CesiumTilesetJson::Padding::before)
+      .def_readwrite("after", &CesiumTilesetJson::Padding::after)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::Padding::getSizeBytes);
+          &CesiumTilesetJson::Padding::getSizeBytes);
 
-  py::class_<Cesium3DTiles::ExtensionContent3dTilesContentVoxels>(
+  py::class_<CesiumTilesetJson::ExtensionContent3dTilesContentVoxels>(
       m,
       "ExtensionContent3dTilesContentVoxels")
       .def(py::init<>())
       .def_readwrite(
           "dimensions",
-          &Cesium3DTiles::ExtensionContent3dTilesContentVoxels::dimensions)
+          &CesiumTilesetJson::ExtensionContent3dTilesContentVoxels::dimensions)
       .def_readwrite(
           "padding",
-          &Cesium3DTiles::ExtensionContent3dTilesContentVoxels::padding)
+          &CesiumTilesetJson::ExtensionContent3dTilesContentVoxels::padding)
       .def_readwrite(
           "class_property",
-          &Cesium3DTiles::ExtensionContent3dTilesContentVoxels::classProperty)
+          &CesiumTilesetJson::ExtensionContent3dTilesContentVoxels::classProperty)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::ExtensionContent3dTilesContentVoxels::getSizeBytes);
+          &CesiumTilesetJson::ExtensionContent3dTilesContentVoxels::getSizeBytes);
 
-  py::class_<Cesium3DTiles::Tile>(m, "Tile")
+  py::class_<CesiumTilesetJson::Tile>(m, "Tile")
       .def(py::init<>())
-      .def_readwrite("bounding_volume", &Cesium3DTiles::Tile::boundingVolume)
+      .def_readwrite("bounding_volume", &CesiumTilesetJson::Tile::boundingVolume)
       .def_readwrite(
           "viewer_request_volume",
-          &Cesium3DTiles::Tile::viewerRequestVolume)
-      .def_readwrite("geometric_error", &Cesium3DTiles::Tile::geometricError)
-      .def_readwrite("refine", &Cesium3DTiles::Tile::refine)
-      .def_readwrite("transform", &Cesium3DTiles::Tile::transform)
-      .def_readwrite("content", &Cesium3DTiles::Tile::content)
-      .def_readwrite("contents", &Cesium3DTiles::Tile::contents)
-      .def_readwrite("metadata", &Cesium3DTiles::Tile::metadata)
-      .def_readwrite("implicit_tiling", &Cesium3DTiles::Tile::implicitTiling)
-      .def_readwrite("children", &Cesium3DTiles::Tile::children)
-      .def_property_readonly("size_bytes", &Cesium3DTiles::Tile::getSizeBytes);
+          &CesiumTilesetJson::Tile::viewerRequestVolume)
+      .def_readwrite("geometric_error", &CesiumTilesetJson::Tile::geometricError)
+      .def_readwrite("refine", &CesiumTilesetJson::Tile::refine)
+      .def_readwrite("transform", &CesiumTilesetJson::Tile::transform)
+      .def_readwrite("content", &CesiumTilesetJson::Tile::content)
+      .def_readwrite("contents", &CesiumTilesetJson::Tile::contents)
+      .def_readwrite("metadata", &CesiumTilesetJson::Tile::metadata)
+      .def_readwrite("implicit_tiling", &CesiumTilesetJson::Tile::implicitTiling)
+      .def_readwrite("children", &CesiumTilesetJson::Tile::children)
+      .def_property_readonly("size_bytes", &CesiumTilesetJson::Tile::getSizeBytes);
 
-  py::class_<Cesium3DTiles::Schema>(m, "Schema")
+  py::class_<CesiumTilesetJson::Schema>(m, "Schema")
       .def(py::init<>())
-      .def_readwrite("id", &Cesium3DTiles::Schema::id)
-      .def_readwrite("name", &Cesium3DTiles::Schema::name)
-      .def_readwrite("description", &Cesium3DTiles::Schema::description)
-      .def_readwrite("version", &Cesium3DTiles::Schema::version)
-      .def_readwrite("classes", &Cesium3DTiles::Schema::classes)
-      .def_readwrite("enums", &Cesium3DTiles::Schema::enums)
+      .def_readwrite("id", &CesiumTilesetJson::Schema::id)
+      .def_readwrite("name", &CesiumTilesetJson::Schema::name)
+      .def_readwrite("description", &CesiumTilesetJson::Schema::description)
+      .def_readwrite("version", &CesiumTilesetJson::Schema::version)
+      .def_readwrite("classes", &CesiumTilesetJson::Schema::classes)
+      .def_readwrite("enums", &CesiumTilesetJson::Schema::enums)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::Schema::getSizeBytes);
+          &CesiumTilesetJson::Schema::getSizeBytes);
 
-  py::class_<Cesium3DTiles::Subtree>(m, "Subtree")
+  py::class_<CesiumTilesetJson::Subtree>(m, "Subtree")
       .def(py::init<>())
-      .def_readwrite("buffers", &Cesium3DTiles::Subtree::buffers)
-      .def_readwrite("buffer_views", &Cesium3DTiles::Subtree::bufferViews)
-      .def_readwrite("property_tables", &Cesium3DTiles::Subtree::propertyTables)
+      .def_readwrite("buffers", &CesiumTilesetJson::Subtree::buffers)
+      .def_readwrite("buffer_views", &CesiumTilesetJson::Subtree::bufferViews)
+      .def_readwrite("property_tables", &CesiumTilesetJson::Subtree::propertyTables)
       .def_readwrite(
           "tile_availability",
-          &Cesium3DTiles::Subtree::tileAvailability)
+          &CesiumTilesetJson::Subtree::tileAvailability)
       .def_readwrite(
           "content_availability",
-          &Cesium3DTiles::Subtree::contentAvailability)
+          &CesiumTilesetJson::Subtree::contentAvailability)
       .def_readwrite(
           "child_subtree_availability",
-          &Cesium3DTiles::Subtree::childSubtreeAvailability)
-      .def_readwrite("tile_metadata", &Cesium3DTiles::Subtree::tileMetadata)
+          &CesiumTilesetJson::Subtree::childSubtreeAvailability)
+      .def_readwrite("tile_metadata", &CesiumTilesetJson::Subtree::tileMetadata)
       .def_readwrite(
           "content_metadata",
-          &Cesium3DTiles::Subtree::contentMetadata)
+          &CesiumTilesetJson::Subtree::contentMetadata)
       .def_readwrite(
           "subtree_metadata",
-          &Cesium3DTiles::Subtree::subtreeMetadata)
+          &CesiumTilesetJson::Subtree::subtreeMetadata)
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::Subtree::getSizeBytes);
+          &CesiumTilesetJson::Subtree::getSizeBytes);
 
-  py::class_<Cesium3DTiles::Tileset>(m, "Tileset")
+  py::class_<CesiumTilesetJson::Tileset>(m, "Tileset")
       .def(py::init<>())
-      .def_readwrite("asset", &Cesium3DTiles::Tileset::asset)
-      .def_readwrite("properties", &Cesium3DTiles::Tileset::properties)
-      .def_readwrite("schema", &Cesium3DTiles::Tileset::schema)
-      .def_readwrite("schema_uri", &Cesium3DTiles::Tileset::schemaUri)
-      .def_readwrite("statistics", &Cesium3DTiles::Tileset::statistics)
-      .def_readwrite("groups", &Cesium3DTiles::Tileset::groups)
-      .def_readwrite("metadata", &Cesium3DTiles::Tileset::metadata)
-      .def_readwrite("geometric_error", &Cesium3DTiles::Tileset::geometricError)
-      .def_readwrite("root", &Cesium3DTiles::Tileset::root)
-      .def_readwrite("extensions_used", &Cesium3DTiles::Tileset::extensionsUsed)
+      .def_readwrite("asset", &CesiumTilesetJson::Tileset::asset)
+      .def_readwrite("properties", &CesiumTilesetJson::Tileset::properties)
+      .def_readwrite("schema", &CesiumTilesetJson::Tileset::schema)
+      .def_readwrite("schema_uri", &CesiumTilesetJson::Tileset::schemaUri)
+      .def_readwrite("statistics", &CesiumTilesetJson::Tileset::statistics)
+      .def_readwrite("groups", &CesiumTilesetJson::Tileset::groups)
+      .def_readwrite("metadata", &CesiumTilesetJson::Tileset::metadata)
+      .def_readwrite("geometric_error", &CesiumTilesetJson::Tileset::geometricError)
+      .def_readwrite("root", &CesiumTilesetJson::Tileset::root)
+      .def_readwrite("extensions_used", &CesiumTilesetJson::Tileset::extensionsUsed)
       .def_readwrite(
           "extensions_required",
-          &Cesium3DTiles::Tileset::extensionsRequired)
-      .def("add_extension_used", &Cesium3DTiles::Tileset::addExtensionUsed)
+          &CesiumTilesetJson::Tileset::extensionsRequired)
+      .def("add_extension_used", &CesiumTilesetJson::Tileset::addExtensionUsed)
       .def(
           "add_extension_required",
-          &Cesium3DTiles::Tileset::addExtensionRequired)
+          &CesiumTilesetJson::Tileset::addExtensionRequired)
       .def(
           "remove_extension_used",
-          &Cesium3DTiles::Tileset::removeExtensionUsed)
+          &CesiumTilesetJson::Tileset::removeExtensionUsed)
       .def(
           "remove_extension_required",
-          &Cesium3DTiles::Tileset::removeExtensionRequired)
-      .def("is_extension_used", &Cesium3DTiles::Tileset::isExtensionUsed)
+          &CesiumTilesetJson::Tileset::removeExtensionRequired)
+      .def("is_extension_used", &CesiumTilesetJson::Tileset::isExtensionUsed)
       .def(
           "is_extension_required",
-          &Cesium3DTiles::Tileset::isExtensionRequired)
+          &CesiumTilesetJson::Tileset::isExtensionRequired)
       .def(
           "for_each_tile",
-          [](const Cesium3DTiles::Tileset& self, const py::function& callback) {
+          [](const CesiumTilesetJson::Tileset& self, const py::function& callback) {
             py::gil_scoped_release release;
             self.forEachTile([&callback](
-                                 const Cesium3DTiles::Tileset& tileset,
-                                 const Cesium3DTiles::Tile& tile,
-                                 const glm::dmat4& transform) {
+                                 const CesiumTilesetJson::Tileset& tileset,
+                                 const CesiumTilesetJson::Tile& tile,
+                                 const glm::dmat4& transform,
+                                 const std::string& /*refine*/) {
               py::gil_scoped_acquire acquire;
               callback(tileset, tile, CesiumPython::toNumpy(transform));
             });
@@ -455,13 +456,14 @@ void initTiles3dBindings(py::module& m) {
           "Call callback(tileset, tile, transform) for every explicit tile.")
       .def(
           "for_each_content",
-          [](const Cesium3DTiles::Tileset& self, const py::function& callback) {
+          [](const CesiumTilesetJson::Tileset& self, const py::function& callback) {
             py::gil_scoped_release release;
             self.forEachContent([&callback](
-                                    const Cesium3DTiles::Tileset& tileset,
-                                    const Cesium3DTiles::Tile& tile,
-                                    const Cesium3DTiles::Content& content,
-                                    const glm::dmat4& transform) {
+                                    const CesiumTilesetJson::Tileset& tileset,
+                                    const CesiumTilesetJson::Tile& tile,
+                                    const CesiumTilesetJson::Content& content,
+                                    const glm::dmat4& transform,
+                                    const std::string& /*refine*/) {
               py::gil_scoped_acquire acquire;
               callback(
                   tileset,
@@ -475,41 +477,41 @@ void initTiles3dBindings(py::module& m) {
           "tile content.")
       .def_property_readonly(
           "size_bytes",
-          &Cesium3DTiles::Tileset::getSizeBytes);
+          &CesiumTilesetJson::Tileset::getSizeBytes);
 
   // ---- FoundMetadataProperty -----------------------------------------------
-  py::class_<Cesium3DTiles::FoundMetadataProperty>(m, "FoundMetadataProperty")
+  py::class_<CesiumTilesetJson::FoundMetadataProperty>(m, "FoundMetadataProperty")
       .def_property_readonly(
           "class_identifier",
-          [](const Cesium3DTiles::FoundMetadataProperty& self)
+          [](const CesiumTilesetJson::FoundMetadataProperty& self)
               -> const std::string& { return self.classIdentifier; })
       .def_property_readonly(
           "class_definition",
-          [](const Cesium3DTiles::FoundMetadataProperty& self)
-              -> const Cesium3DTiles::Class& { return self.classDefinition; },
+          [](const CesiumTilesetJson::FoundMetadataProperty& self)
+              -> const CesiumTilesetJson::Class& { return self.classDefinition; },
           py::return_value_policy::reference_internal)
       .def_property_readonly(
           "property_identifier",
-          [](const Cesium3DTiles::FoundMetadataProperty& self)
+          [](const CesiumTilesetJson::FoundMetadataProperty& self)
               -> const std::string& { return self.propertyIdentifier; })
       .def_property_readonly(
           "property_definition",
-          [](const Cesium3DTiles::FoundMetadataProperty& self)
-              -> const Cesium3DTiles::ClassProperty& {
+          [](const CesiumTilesetJson::FoundMetadataProperty& self)
+              -> const CesiumTilesetJson::ClassProperty& {
             return self.propertyDefinition;
           },
           py::return_value_policy::reference_internal)
       .def_property_readonly(
           "property_value",
-          [](const Cesium3DTiles::FoundMetadataProperty& self) -> py::object {
+          [](const CesiumTilesetJson::FoundMetadataProperty& self) -> py::object {
             return CesiumPython::jsonValueToPy(self.propertyValue);
           });
 
   // ---- MetadataQuery -------------------------------------------------------
-  py::class_<Cesium3DTiles::MetadataQuery>(m, "MetadataQuery")
+  py::class_<CesiumTilesetJson::MetadataQuery>(m, "MetadataQuery")
       .def_static(
           "find_first_property_with_semantic",
-          &Cesium3DTiles::MetadataQuery::findFirstPropertyWithSemantic,
+          &CesiumTilesetJson::MetadataQuery::findFirstPropertyWithSemantic,
           py::arg("schema"),
           py::arg("entity"),
           py::arg("semantic"));

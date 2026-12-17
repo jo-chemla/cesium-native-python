@@ -51,6 +51,11 @@ class CmptToGltfConverter:
     ) -> FutureGltfConverterResult: ...
 
 def register_all_tile_content_types() -> None:
+    """Register all built-in tile content loaders (glTF, b3dm, pnts, etc.).
+    The name cesium-native used up to v0.66; same as register_all_converter_types."""
+    ...
+
+def register_all_converter_types() -> None:
     """Register all built-in tile content loaders (glTF, b3dm, pnts, etc.)."""
     ...
 
@@ -165,6 +170,15 @@ class SubtreeAvailability:
         subtree: Subtree,
     ) -> SubtreeAvailability | None: ...
     @staticmethod
+    def from_gltf(
+        subdivision_scheme: ImplicitTileSubdivisionScheme,
+        levels_in_subtree: int,
+        model: Model,
+    ) -> SubtreeAvailability | None:
+        """Availability from a glTF 2.1 subtree (3DTILES_subtree); None when the
+        model is not a valid subtree."""
+        ...
+    @staticmethod
     def create_empty(
         subdivision_scheme: ImplicitTileSubdivisionScheme,
         levels_in_subtree: int,
@@ -194,17 +208,19 @@ class SubtreeAvailability:
     def set_tile_available(
         self, relative_tile_level: int, relative_tile_morton_id: int, is_available: bool
     ) -> None: ...
+    # content_id: cesium-native v0.67 keeps one content availability per
+    # subtree; the argument is kept for existing callers and must be 0
     @overload
     def is_content_available(
-        self, subtree_id: QuadtreeTileID, tile_id: QuadtreeTileID, content_id: int
+        self, subtree_id: QuadtreeTileID, tile_id: QuadtreeTileID, content_id: int = 0
     ) -> bool: ...
     @overload
     def is_content_available(
-        self, subtree_id: OctreeTileID, tile_id: OctreeTileID, content_id: int
+        self, subtree_id: OctreeTileID, tile_id: OctreeTileID, content_id: int = 0
     ) -> bool: ...
     @overload
     def is_content_available(
-        self, relative_tile_level: int, relative_tile_morton_id: int, content_id: int
+        self, relative_tile_level: int, relative_tile_morton_id: int, content_id: int = 0
     ) -> bool: ...
     @overload
     def set_content_available(
@@ -216,6 +232,10 @@ class SubtreeAvailability:
     ) -> None: ...
     @overload
     def set_content_available(
+        self, subtree_id: QuadtreeTileID, tile_id: QuadtreeTileID, is_available: bool
+    ) -> None: ...
+    @overload
+    def set_content_available(
         self,
         subtree_id: OctreeTileID,
         tile_id: OctreeTileID,
@@ -224,11 +244,19 @@ class SubtreeAvailability:
     ) -> None: ...
     @overload
     def set_content_available(
+        self, subtree_id: OctreeTileID, tile_id: OctreeTileID, is_available: bool
+    ) -> None: ...
+    @overload
+    def set_content_available(
         self,
         relative_tile_level: int,
         relative_tile_morton_id: int,
         content_id: int,
         is_available: bool,
+    ) -> None: ...
+    @overload
+    def set_content_available(
+        self, relative_tile_level: int, relative_tile_morton_id: int, is_available: bool
     ) -> None: ...
     @overload
     def is_subtree_available(
@@ -258,7 +286,14 @@ class SubtreeAvailability:
     def set_subtree_available(
         self, relative_subtree_morton_id: int, is_available: bool
     ) -> None: ...
-    def subtree(self) -> Subtree: ...
+    def model(self) -> Model:
+        """The glTF 2.1 model (3DTILES_subtree) that holds the subtree."""
+        ...
+    def subtree(self) -> Subtree | None:
+        """The subtree as a 3D Tiles 1.1 Subtree: a copy converted from model()
+        (a reference into the object up to cesium-native v0.66), None when the
+        conversion fails."""
+        ...
     @overload
     def is_tile_available(
         self,

@@ -3,6 +3,7 @@
 #include "HttpHeaderConversions.h"
 #include "JsonConversions.h"
 #include "NumpyConversions.h"
+#include "RetryAssetAccessor.h"
 #include "ZipArchive.h"
 
 #include <CesiumAsync/AsyncSystem.h>
@@ -598,12 +599,20 @@ void initAsyncBindings(py::module& m) {
           })
       .def_property_readonly(
           "response",
-          [](const CesiumAsync::IAssetRequest& self) -> py::object {
+          [](py::object selfObject) -> py::object {
+            const CesiumAsync::IAssetRequest& self =
+                selfObject.cast<const CesiumAsync::IAssetRequest&>();
             const CesiumAsync::IAssetResponse* response = self.response();
             if (!response) {
               return py::none();
             }
-            return py::cast(response, py::return_value_policy::reference);
+            // the response lives in its request: keep the request alive for
+            // as long as Python holds the response (`future.wait().response`
+            // on a temporary read freed memory)
+            return py::cast(
+                response,
+                py::return_value_policy::reference_internal,
+                selfObject);
           });
 
   py::class_<
@@ -1157,6 +1166,37 @@ void initAsyncBindings(py::module& m) {
       .def(
           py::init<const std::shared_ptr<CesiumAsync::IAssetAccessor>&>(),
           py::arg("asset_accessor"));
+
+  py::class_<
+      RetryAssetAccessor,
+      CesiumAsync::IAssetAccessor,
+      std::shared_ptr<RetryAssetAccessor>>(
+      m,
+      "RetryAssetAccessor",
+      "Asks again when a GET fails for a reason that may pass: a request that "
+      "is rejected (no connection), or a status 0, 408, 425, 429, 500, 502, "
+      "503 or 504.\n\n"
+      "cesium-native asks for a tile once, and a tile that failed leaves a hole "
+      "for good. Any other answer, a 404 included, goes through at once. The "
+      "delay doubles at each attempt, and a ``Retry-After`` in seconds is "
+      "waited for, up to ``maximum_delay_seconds``. Put it under a "
+      "``CachingAssetAccessor``::\n\n"
+      "    accessor = RetryAssetAccessor(CurlAssetAccessor())\n"
+      "    accessor = CachingAssetAccessor(accessor, cache_path)\n")
+      .def(
+          py::init<
+              std::shared_ptr<CesiumAsync::IAssetAccessor>,
+              int32_t,
+              double,
+              double>(),
+          py::arg("asset_accessor"),
+          py::arg("maximum_attempts") = 4,
+          py::arg("initial_delay_seconds") = 0.5,
+          py::arg("maximum_delay_seconds") = 30.0)
+      .def_property_readonly(
+          "retries",
+          &RetryAssetAccessor::retries,
+          "How many requests were asked again so far.");
 
   py::class_<
       ArchiveAssetAccessor,

@@ -16,7 +16,7 @@
 #include <CesiumRasterOverlays/AzureMapsRasterOverlay.h>
 #include <CesiumRasterOverlays/BingMapsRasterOverlay.h>
 #include <CesiumRasterOverlays/DebugColorizeTilesRasterOverlay.h>
-#include <CesiumRasterOverlays/GeoJsonDocumentRasterOverlay.h>
+#include <CesiumVectorOverlays/GeoJsonDocumentRasterOverlay.h>
 #include <CesiumRasterOverlays/GoogleMapTilesRasterOverlay.h>
 #include <CesiumRasterOverlays/ITwinCesiumCuratedContentRasterOverlay.h>
 #include <CesiumRasterOverlays/IonRasterOverlay.h>
@@ -995,33 +995,33 @@ void initRasterOverlaysBindings(py::module& m) {
           "Create an Azure Maps raster overlay.");
 
   // GeoJsonDocumentRasterOverlayOptions
-  py::class_<CesiumRasterOverlays::GeoJsonDocumentRasterOverlayOptions>(
+  py::class_<CesiumVectorOverlays::GeoJsonDocumentRasterOverlayOptions>(
       m,
       "GeoJsonDocumentRasterOverlayOptions")
       .def(py::init([]() {
-        return CesiumRasterOverlays::GeoJsonDocumentRasterOverlayOptions{
+        return CesiumVectorOverlays::GeoJsonDocumentRasterOverlayOptions{
             CesiumVectorData::VectorStyle{},
             CesiumGeospatial::Ellipsoid::WGS84,
             0};
       }))
       .def_readwrite(
           "default_style",
-          &CesiumRasterOverlays::GeoJsonDocumentRasterOverlayOptions::
+          &CesiumVectorOverlays::GeoJsonDocumentRasterOverlayOptions::
               defaultStyle)
       .def_readwrite(
           "ellipsoid",
-          &CesiumRasterOverlays::GeoJsonDocumentRasterOverlayOptions::ellipsoid)
+          &CesiumVectorOverlays::GeoJsonDocumentRasterOverlayOptions::ellipsoid)
       .def_readwrite(
           "mip_levels",
-          &CesiumRasterOverlays::GeoJsonDocumentRasterOverlayOptions::
+          &CesiumVectorOverlays::GeoJsonDocumentRasterOverlayOptions::
               mipLevels);
 
   // GeoJsonDocumentRasterOverlay
   py::class_<
-      CesiumRasterOverlays::GeoJsonDocumentRasterOverlay,
+      CesiumVectorOverlays::GeoJsonDocumentRasterOverlay,
       CesiumRasterOverlays::RasterOverlay,
       CesiumUtility::IntrusivePointer<
-          CesiumRasterOverlays::GeoJsonDocumentRasterOverlay>>(
+          CesiumVectorOverlays::GeoJsonDocumentRasterOverlay>>(
       m,
       "GeoJsonDocumentRasterOverlay")
       .def(
@@ -1030,11 +1030,11 @@ void initRasterOverlaysBindings(py::module& m) {
                  const std::string& name,
                  const std::shared_ptr<CesiumVectorData::GeoJsonDocument>&
                      document,
-                 const CesiumRasterOverlays::
+                 const CesiumVectorOverlays::
                      GeoJsonDocumentRasterOverlayOptions& vectorOverlayOptions,
                  const CesiumRasterOverlays::RasterOverlayOptions&
                      overlayOptions) {
-                return new CesiumRasterOverlays::GeoJsonDocumentRasterOverlay(
+                return new CesiumVectorOverlays::GeoJsonDocumentRasterOverlay(
                     asyncSystem,
                     name,
                     document,
@@ -1045,7 +1045,7 @@ void initRasterOverlaysBindings(py::module& m) {
           py::arg("name"),
           py::arg("document"),
           py::arg("vector_overlay_options") =
-              CesiumRasterOverlays::GeoJsonDocumentRasterOverlayOptions{
+              CesiumVectorOverlays::GeoJsonDocumentRasterOverlayOptions{
                   CesiumVectorData::VectorStyle{},
                   CesiumGeospatial::Ellipsoid::WGS84,
                   0},

@@ -1231,6 +1231,13 @@ def get_normal_accessor_view(
     """Get the normal accessor as an (N,3) float32 numpy array, or None if invalid."""
     ...
 
+def get_color_accessor_view(
+    model: Model, primitive: MeshPrimitive, color_set_index: int = 0
+) -> npt.NDArray[np.float32] | None:
+    """Get the vertex colors (COLOR_n) as an (N,4) float32 numpy array in 0..1
+    (alpha 1 for RGB colors), or None if invalid."""
+    ...
+
 def get_index_accessor_view(model: Model, primitive: MeshPrimitive) -> object | None:
     """Get the index accessor view, or None if the primitive has no indices."""
     ...
@@ -1563,11 +1570,6 @@ class ExtKhrGaussianSplatting(ExtensibleObject):
     EXTENSION_NAME: str
     kernel: str
     color_space: str
-    projection: str
-    sorting_method: str
-
-class ExtKhrGaussianSplattingHintsValue(ExtensibleObject):
-    def __init__(self) -> None: ...
     projection: str
     sorting_method: str
 

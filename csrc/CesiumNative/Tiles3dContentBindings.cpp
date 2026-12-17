@@ -1,21 +1,24 @@
 #include "HttpHeaderConversions.h"
 #include "NumpyConversions.h"
 
-#include <Cesium3DTiles/BoundingVolume.h>
-#include <Cesium3DTiles/Tile.h>
-#include <Cesium3DTilesContent/B3dmToGltfConverter.h>
-#include <Cesium3DTilesContent/BinaryToGltfConverter.h>
-#include <Cesium3DTilesContent/CmptToGltfConverter.h>
-#include <Cesium3DTilesContent/GltfConverterResult.h>
-#include <Cesium3DTilesContent/GltfConverterUtility.h>
-#include <Cesium3DTilesContent/GltfConverters.h>
-#include <Cesium3DTilesContent/I3dmToGltfConverter.h>
-#include <Cesium3DTilesContent/ImplicitTilingUtilities.h>
-#include <Cesium3DTilesContent/PntsToGltfConverter.h>
-#include <Cesium3DTilesContent/SubtreeAvailability.h>
-#include <Cesium3DTilesContent/TileBoundingVolumes.h>
-#include <Cesium3DTilesContent/TileTransform.h>
-#include <Cesium3DTilesContent/registerAllTileContentTypes.h>
+#include <CesiumTilesetJson/BoundingVolume.h>
+#include <CesiumTilesetJson/Subtree.h>
+#include <CesiumTilesetJson/Tile.h>
+#include <CesiumGltf/Model.h>
+#include <CesiumGltfConverters/B3dmToGltfConverter.h>
+#include <CesiumGltfConverters/BinaryToGltfConverter.h>
+#include <CesiumGltfConverters/CmptToGltfConverter.h>
+#include <CesiumGltfConverters/GltfConverterResult.h>
+#include <CesiumGltfConverters/GltfConverterUtility.h>
+#include <CesiumGltfConverters/GltfConverters.h>
+#include <CesiumGltfConverters/I3dmToGltfConverter.h>
+#include <Cesium3DTiles/ImplicitTilingUtilities.h>
+#include <CesiumGltfConverters/PntsToGltfConverter.h>
+#include <Cesium3DTiles/SubtreeAvailability.h>
+#include <Cesium3DTiles/SubtreeInterop.h>
+#include <Cesium3DTiles/TileBoundingVolumes.h>
+#include <Cesium3DTiles/TileTransform.h>
+#include <CesiumGltfConverters/registerAllConverterTypes.h>
 
 #include <glm/mat4x4.hpp>
 #include <glm/vec3.hpp>
@@ -33,40 +36,51 @@ namespace py = pybind11;
 
 namespace {
 
+// cesium-native v0.67 dropped the content id of SubtreeAvailability (a
+// subtree carries one content availability); the bindings keep the argument
+// so that existing callers passing 0 still work.
+void requireSingleContent(size_t contentId) {
+  if (contentId != 0) {
+    throw py::index_error(
+        "content_id must be 0: SubtreeAvailability holds a single content "
+        "availability since cesium-native v0.67");
+  }
+}
+
 using CesiumPython::toDmat;
 using CesiumPython::toDvec;
 using CesiumPython::toNumpy;
 using CesiumPython::toNumpyView;
 
 using FutureGltfConverterResult =
-    CesiumAsync::Future<Cesium3DTilesContent::GltfConverterResult>;
+    CesiumAsync::Future<CesiumGltfConverters::GltfConverterResult>;
 using SharedFutureGltfConverterResult =
-    CesiumAsync::SharedFuture<Cesium3DTilesContent::GltfConverterResult>;
+    CesiumAsync::SharedFuture<CesiumGltfConverters::GltfConverterResult>;
 using FutureAssetFetcherResult =
-    CesiumAsync::Future<Cesium3DTilesContent::AssetFetcherResult>;
+    CesiumAsync::Future<CesiumGltfConverters::AssetFetcherResult>;
 using SharedFutureAssetFetcherResult =
-    CesiumAsync::SharedFuture<Cesium3DTilesContent::AssetFetcherResult>;
+    CesiumAsync::SharedFuture<CesiumGltfConverters::AssetFetcherResult>;
 
-Cesium3DTilesContent::GltfConverters::ConverterFunction
+CesiumGltfConverters::GltfConverters::ConverterFunction
 converter_function_from_name(const std::string& converterName) {
   std::string key = converterName;
   for (char& ch : key) {
     ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
   }
   if (key == "binary" || key == "binarytogltfconverter" || key == "glb") {
-    return &Cesium3DTilesContent::BinaryToGltfConverter::convert;
+    return &CesiumGltfConverters::BinaryToGltfConverter::convert;
   }
   if (key == "b3dm" || key == "b3dmtogltfconverter") {
-    return &Cesium3DTilesContent::B3dmToGltfConverter::convert;
+    return &CesiumGltfConverters::B3dmToGltfConverter::convert;
   }
   if (key == "cmpt" || key == "cmpttogltfconverter") {
-    return &Cesium3DTilesContent::CmptToGltfConverter::convert;
+    return &CesiumGltfConverters::CmptToGltfConverter::convert;
   }
   if (key == "i3dm" || key == "i3dmtogltfconverter") {
-    return &Cesium3DTilesContent::I3dmToGltfConverter::convert;
+    return &CesiumGltfConverters::I3dmToGltfConverter::convert;
   }
   if (key == "pnts" || key == "pntstogltfconverter") {
-    return &Cesium3DTilesContent::PntsToGltfConverter::convert;
+    return &CesiumGltfConverters::PntsToGltfConverter::convert;
   }
 
   throw py::value_error(
@@ -75,30 +89,30 @@ converter_function_from_name(const std::string& converterName) {
 }
 
 py::object converterNameFromFunction(
-    Cesium3DTilesContent::GltfConverters::ConverterFunction converter) {
+    CesiumGltfConverters::GltfConverters::ConverterFunction converter) {
   if (!converter) {
     return py::none();
   }
-  if (converter == &Cesium3DTilesContent::BinaryToGltfConverter::convert) {
+  if (converter == &CesiumGltfConverters::BinaryToGltfConverter::convert) {
     return py::str("binary");
   }
-  if (converter == &Cesium3DTilesContent::B3dmToGltfConverter::convert) {
+  if (converter == &CesiumGltfConverters::B3dmToGltfConverter::convert) {
     return py::str("b3dm");
   }
-  if (converter == &Cesium3DTilesContent::CmptToGltfConverter::convert) {
+  if (converter == &CesiumGltfConverters::CmptToGltfConverter::convert) {
     return py::str("cmpt");
   }
-  if (converter == &Cesium3DTilesContent::I3dmToGltfConverter::convert) {
+  if (converter == &CesiumGltfConverters::I3dmToGltfConverter::convert) {
     return py::str("i3dm");
   }
-  if (converter == &Cesium3DTilesContent::PntsToGltfConverter::convert) {
+  if (converter == &CesiumGltfConverters::PntsToGltfConverter::convert) {
     return py::str("pnts");
   }
   return py::str("custom");
 }
 
 std::vector<CesiumGeometry::QuadtreeTileID> quadtree_children_to_vector(
-    const Cesium3DTilesContent::QuadtreeChildren& children) {
+    const Cesium3DTiles::QuadtreeChildren& children) {
   std::vector<CesiumGeometry::QuadtreeTileID> out;
   out.reserve(static_cast<size_t>(children.size()));
   for (const auto& child : children) {
@@ -108,7 +122,7 @@ std::vector<CesiumGeometry::QuadtreeTileID> quadtree_children_to_vector(
 }
 
 std::vector<CesiumGeometry::OctreeTileID> octree_children_to_vector(
-    const Cesium3DTilesContent::OctreeChildren& children) {
+    const Cesium3DTiles::OctreeChildren& children) {
   std::vector<CesiumGeometry::OctreeTileID> out;
   out.reserve(static_cast<size_t>(children.size()));
   for (const auto& child : children) {
@@ -178,7 +192,7 @@ void initTiles3dContentBindings(py::module& m) {
           py::call_guard<py::gil_scoped_release>())
       .def("is_ready", &SharedFutureAssetFetcherResult::isReady);
 
-  py::class_<Cesium3DTilesContent::AssetFetcher>(m, "AssetFetcher")
+  py::class_<CesiumGltfConverters::AssetFetcher>(m, "AssetFetcher")
       .def(
           py::init<
               const CesiumAsync::AsyncSystem&,
@@ -201,7 +215,7 @@ void initTiles3dContentBindings(py::module& m) {
                       const py::object& tileTransform,
                       const py::dict& requestHeaders,
                       CesiumGeometry::Axis upAxis) {
-            return Cesium3DTilesContent::AssetFetcher(
+            return CesiumGltfConverters::AssetFetcher(
                 asyncSystem,
                 pAssetAccessor,
                 baseUrl,
@@ -217,42 +231,42 @@ void initTiles3dContentBindings(py::module& m) {
           py::arg("up_axis") = CesiumGeometry::Axis::Y)
       .def(
           "get",
-          &Cesium3DTilesContent::AssetFetcher::get,
+          &CesiumGltfConverters::AssetFetcher::get,
           py::arg("relative_url"))
       .def_readwrite(
           "async_system",
-          &Cesium3DTilesContent::AssetFetcher::asyncSystem)
+          &CesiumGltfConverters::AssetFetcher::asyncSystem)
       .def_readwrite(
           "asset_accessor",
-          &Cesium3DTilesContent::AssetFetcher::pAssetAccessor)
-      .def_readwrite("base_url", &Cesium3DTilesContent::AssetFetcher::baseUrl)
+          &CesiumGltfConverters::AssetFetcher::pAssetAccessor)
+      .def_readwrite("base_url", &CesiumGltfConverters::AssetFetcher::baseUrl)
       .def_property(
           "tile_transform",
-          [](const Cesium3DTilesContent::AssetFetcher& self) {
+          [](const CesiumGltfConverters::AssetFetcher& self) {
             py::handle base =
                 py::cast(&self, py::return_value_policy::reference);
             return toNumpyView(self.tileTransform, base);
           },
-          [](Cesium3DTilesContent::AssetFetcher& self,
+          [](CesiumGltfConverters::AssetFetcher& self,
              const py::object& values) {
             self.tileTransform = toDmat<4>(values);
           })
       .def_property(
           "request_headers",
-          [](const Cesium3DTilesContent::AssetFetcher& self) {
+          [](const CesiumGltfConverters::AssetFetcher& self) {
             return CesiumPython::headerPairsToPyDict(self.requestHeaders);
           },
-          [](Cesium3DTilesContent::AssetFetcher& self,
+          [](CesiumGltfConverters::AssetFetcher& self,
              const py::dict& headers) {
             self.requestHeaders = CesiumPython::dictToHeaderPairs(headers);
           })
-      .def_readwrite("up_axis", &Cesium3DTilesContent::AssetFetcher::upAxis);
+      .def_readwrite("up_axis", &CesiumGltfConverters::AssetFetcher::upAxis);
 
-  py::class_<Cesium3DTilesContent::AssetFetcherResult>(m, "AssetFetcherResult")
+  py::class_<CesiumGltfConverters::AssetFetcherResult>(m, "AssetFetcherResult")
       .def(py::init<>())
       .def_property(
           "bytes",
-          [](const Cesium3DTilesContent::AssetFetcherResult& self) {
+          [](const CesiumGltfConverters::AssetFetcherResult& self) {
             py::handle base =
                 py::cast(&self, py::return_value_policy::reference);
             return CesiumPython::bytesToNumpyView(
@@ -260,34 +274,34 @@ void initTiles3dContentBindings(py::module& m) {
                 self.bytes.size(),
                 base);
           },
-          [](Cesium3DTilesContent::AssetFetcherResult& self,
+          [](CesiumGltfConverters::AssetFetcherResult& self,
              const py::bytes& bytes) {
             self.bytes = CesiumPython::bytesToVector(bytes);
           })
       .def_readwrite(
           "error_list",
-          &Cesium3DTilesContent::AssetFetcherResult::errorList);
+          &CesiumGltfConverters::AssetFetcherResult::errorList);
 
-  py::class_<Cesium3DTilesContent::GltfConverterResult>(
+  py::class_<CesiumGltfConverters::GltfConverterResult>(
       m,
       "GltfConverterResult")
       .def(py::init<>())
-      .def_readwrite("model", &Cesium3DTilesContent::GltfConverterResult::model)
+      .def_readwrite("model", &CesiumGltfConverters::GltfConverterResult::model)
       .def_readwrite(
           "errors",
-          &Cesium3DTilesContent::GltfConverterResult::errors);
+          &CesiumGltfConverters::GltfConverterResult::errors);
 
-  py::class_<Cesium3DTilesContent::BinaryToGltfConverter>(
+  py::class_<CesiumGltfConverters::BinaryToGltfConverter>(
       m,
       "BinaryToGltfConverter")
       .def_static(
           "convert",
           [](const py::bytes& gltfBinary,
              const CesiumGltfReader::GltfReaderOptions& options,
-             const Cesium3DTilesContent::AssetFetcher& assetFetcher) {
+             const CesiumGltfConverters::AssetFetcher& assetFetcher) {
             std::vector<std::byte> content =
                 CesiumPython::bytesToVector(gltfBinary);
-            return Cesium3DTilesContent::BinaryToGltfConverter::convert(
+            return CesiumGltfConverters::BinaryToGltfConverter::convert(
                 std::span<const std::byte>(content.data(), content.size()),
                 options,
                 assetFetcher);
@@ -296,17 +310,17 @@ void initTiles3dContentBindings(py::module& m) {
           py::arg("options"),
           py::arg("asset_fetcher"));
 
-  py::class_<Cesium3DTilesContent::B3dmToGltfConverter>(
+  py::class_<CesiumGltfConverters::B3dmToGltfConverter>(
       m,
       "B3dmToGltfConverter")
       .def_static(
           "convert",
           [](const py::bytes& b3dmBinary,
              const CesiumGltfReader::GltfReaderOptions& options,
-             const Cesium3DTilesContent::AssetFetcher& assetFetcher) {
+             const CesiumGltfConverters::AssetFetcher& assetFetcher) {
             std::vector<std::byte> content =
                 CesiumPython::bytesToVector(b3dmBinary);
-            return Cesium3DTilesContent::B3dmToGltfConverter::convert(
+            return CesiumGltfConverters::B3dmToGltfConverter::convert(
                 std::span<const std::byte>(content.data(), content.size()),
                 options,
                 assetFetcher);
@@ -315,17 +329,17 @@ void initTiles3dContentBindings(py::module& m) {
           py::arg("options"),
           py::arg("asset_fetcher"));
 
-  py::class_<Cesium3DTilesContent::CmptToGltfConverter>(
+  py::class_<CesiumGltfConverters::CmptToGltfConverter>(
       m,
       "CmptToGltfConverter")
       .def_static(
           "convert",
           [](const py::bytes& cmptBinary,
              const CesiumGltfReader::GltfReaderOptions& options,
-             const Cesium3DTilesContent::AssetFetcher& assetFetcher) {
+             const CesiumGltfConverters::AssetFetcher& assetFetcher) {
             std::vector<std::byte> content =
                 CesiumPython::bytesToVector(cmptBinary);
-            return Cesium3DTilesContent::CmptToGltfConverter::convert(
+            return CesiumGltfConverters::CmptToGltfConverter::convert(
                 std::span<const std::byte>(content.data(), content.size()),
                 options,
                 assetFetcher);
@@ -334,17 +348,17 @@ void initTiles3dContentBindings(py::module& m) {
           py::arg("options"),
           py::arg("asset_fetcher"));
 
-  py::class_<Cesium3DTilesContent::I3dmToGltfConverter>(
+  py::class_<CesiumGltfConverters::I3dmToGltfConverter>(
       m,
       "I3dmToGltfConverter")
       .def_static(
           "convert",
           [](const py::bytes& instancesBinary,
              const CesiumGltfReader::GltfReaderOptions& options,
-             const Cesium3DTilesContent::AssetFetcher& assetFetcher) {
+             const CesiumGltfConverters::AssetFetcher& assetFetcher) {
             std::vector<std::byte> content =
                 CesiumPython::bytesToVector(instancesBinary);
-            return Cesium3DTilesContent::I3dmToGltfConverter::convert(
+            return CesiumGltfConverters::I3dmToGltfConverter::convert(
                 std::span<const std::byte>(content.data(), content.size()),
                 options,
                 assetFetcher);
@@ -353,17 +367,17 @@ void initTiles3dContentBindings(py::module& m) {
           py::arg("options"),
           py::arg("asset_fetcher"));
 
-  py::class_<Cesium3DTilesContent::PntsToGltfConverter>(
+  py::class_<CesiumGltfConverters::PntsToGltfConverter>(
       m,
       "PntsToGltfConverter")
       .def_static(
           "convert",
           [](const py::bytes& pntsBinary,
              const CesiumGltfReader::GltfReaderOptions& options,
-             const Cesium3DTilesContent::AssetFetcher& assetFetcher) {
+             const CesiumGltfConverters::AssetFetcher& assetFetcher) {
             std::vector<std::byte> content =
                 CesiumPython::bytesToVector(pntsBinary);
-            return Cesium3DTilesContent::PntsToGltfConverter::convert(
+            return CesiumGltfConverters::PntsToGltfConverter::convert(
                 std::span<const std::byte>(content.data(), content.size()),
                 options,
                 assetFetcher);
@@ -372,11 +386,11 @@ void initTiles3dContentBindings(py::module& m) {
           py::arg("options"),
           py::arg("asset_fetcher"));
 
-  py::class_<Cesium3DTilesContent::GltfConverters>(m, "GltfConverters")
+  py::class_<CesiumGltfConverters::GltfConverters>(m, "GltfConverters")
       .def_static(
           "register_magic",
           [](const std::string& magic, const std::string& converterName) {
-            Cesium3DTilesContent::GltfConverters::registerMagic(
+            CesiumGltfConverters::GltfConverters::registerMagic(
                 magic,
                 converter_function_from_name(converterName));
           },
@@ -386,7 +400,7 @@ void initTiles3dContentBindings(py::module& m) {
           "register_file_extension",
           [](const std::string& fileExtension,
              const std::string& converterName) {
-            Cesium3DTilesContent::GltfConverters::registerFileExtension(
+            CesiumGltfConverters::GltfConverters::registerFileExtension(
                 fileExtension,
                 converter_function_from_name(converterName));
           },
@@ -396,7 +410,7 @@ void initTiles3dContentBindings(py::module& m) {
           "converter_by_file_extension",
           [](const std::string& filePath) {
             return converterNameFromFunction(
-                Cesium3DTilesContent::GltfConverters::
+                CesiumGltfConverters::GltfConverters::
                     getConverterByFileExtension(filePath));
           },
           py::arg("file_path"))
@@ -405,7 +419,7 @@ void initTiles3dContentBindings(py::module& m) {
           [](const py::bytes& content) {
             std::vector<std::byte> bytes = CesiumPython::bytesToVector(content);
             return converterNameFromFunction(
-                Cesium3DTilesContent::GltfConverters::getConverterByMagic(
+                CesiumGltfConverters::GltfConverters::getConverterByMagic(
                     std::span<const std::byte>(bytes.data(), bytes.size())));
           },
           py::arg("content"))
@@ -414,9 +428,9 @@ void initTiles3dContentBindings(py::module& m) {
           [](const std::string& filePath,
              const py::bytes& content,
              const CesiumGltfReader::GltfReaderOptions& options,
-             const Cesium3DTilesContent::AssetFetcher& assetFetcher) {
+             const CesiumGltfConverters::AssetFetcher& assetFetcher) {
             std::vector<std::byte> bytes = CesiumPython::bytesToVector(content);
-            return Cesium3DTilesContent::GltfConverters::convert(
+            return CesiumGltfConverters::GltfConverters::convert(
                 filePath,
                 std::span<const std::byte>(bytes.data(), bytes.size()),
                 options,
@@ -430,9 +444,9 @@ void initTiles3dContentBindings(py::module& m) {
           "convert",
           [](const py::bytes& content,
              const CesiumGltfReader::GltfReaderOptions& options,
-             const Cesium3DTilesContent::AssetFetcher& assetFetcher) {
+             const CesiumGltfConverters::AssetFetcher& assetFetcher) {
             std::vector<std::byte> bytes = CesiumPython::bytesToVector(content);
-            return Cesium3DTilesContent::GltfConverters::convert(
+            return CesiumGltfConverters::GltfConverters::convert(
                 std::span<const std::byte>(bytes.data(), bytes.size()),
                 options,
                 assetFetcher);
@@ -444,7 +458,7 @@ void initTiles3dContentBindings(py::module& m) {
   m.def(
       "create_buffer_in_gltf",
       [](CesiumGltf::Model& gltf, const py::bytes& buffer) {
-        return Cesium3DTilesContent::GltfConverterUtility::createBufferInGltf(
+        return CesiumGltfConverters::GltfConverterUtility::createBufferInGltf(
             gltf,
             CesiumPython::bytesToVector(buffer));
       },
@@ -453,7 +467,7 @@ void initTiles3dContentBindings(py::module& m) {
 
   m.def(
       "create_buffer_view_in_gltf",
-      &Cesium3DTilesContent::GltfConverterUtility::createBufferViewInGltf,
+      &CesiumGltfConverters::GltfConverterUtility::createBufferViewInGltf,
       py::arg("gltf"),
       py::arg("buffer_id"),
       py::arg("byte_length"),
@@ -461,7 +475,7 @@ void initTiles3dContentBindings(py::module& m) {
 
   m.def(
       "create_accessor_in_gltf",
-      &Cesium3DTilesContent::GltfConverterUtility::createAccessorInGltf,
+      &CesiumGltfConverters::GltfConverterUtility::createAccessorInGltf,
       py::arg("gltf"),
       py::arg("buffer_view_id"),
       py::arg("component_type"),
@@ -471,7 +485,7 @@ void initTiles3dContentBindings(py::module& m) {
   m.def(
       "apply_rtc_to_nodes",
       [](CesiumGltf::Model& gltf, const py::object& rtc) {
-        Cesium3DTilesContent::GltfConverterUtility::applyRtcToNodes(
+        CesiumGltfConverters::GltfConverterUtility::applyRtcToNodes(
             gltf,
             toDvec<3>(rtc));
       },
@@ -489,7 +503,7 @@ void initTiles3dContentBindings(py::module& m) {
 
         CesiumUtility::ErrorList errorList;
         std::optional<uint32_t> offset =
-            Cesium3DTilesContent::GltfConverterUtility::parseOffsetForSemantic(
+            CesiumGltfConverters::GltfConverterUtility::parseOffsetForSemantic(
                 document,
                 semantic.c_str(),
                 errorList);
@@ -512,7 +526,7 @@ void initTiles3dContentBindings(py::module& m) {
         }
 
         std::optional<glm::dvec3> value =
-            Cesium3DTilesContent::GltfConverterUtility::parseArrayValueDVec3(
+            CesiumGltfConverters::GltfConverterUtility::parseArrayValueDVec3(
                 document,
                 name.c_str());
         if (!value) {
@@ -523,48 +537,83 @@ void initTiles3dContentBindings(py::module& m) {
       py::arg("json"),
       py::arg("name"));
 
-  py::enum_<Cesium3DTilesContent::ImplicitTileSubdivisionScheme>(
+  py::enum_<Cesium3DTiles::ImplicitTileSubdivisionScheme>(
       m,
       "ImplicitTileSubdivisionScheme")
       .value(
           "Quadtree",
-          Cesium3DTilesContent::ImplicitTileSubdivisionScheme::Quadtree)
+          Cesium3DTiles::ImplicitTileSubdivisionScheme::Quadtree)
       .value(
           "Octree",
-          Cesium3DTilesContent::ImplicitTileSubdivisionScheme::Octree)
+          Cesium3DTiles::ImplicitTileSubdivisionScheme::Octree)
       .export_values();
 
   py::class_<
-      Cesium3DTilesContent::SubtreeAvailability::SubtreeConstantAvailability>(
+      Cesium3DTiles::SubtreeAvailability::SubtreeConstantAvailability>(
       m,
       "SubtreeConstantAvailability")
       .def(py::init<>())
       .def_readwrite(
           "constant",
-          &Cesium3DTilesContent::SubtreeAvailability::
+          &Cesium3DTiles::SubtreeAvailability::
               SubtreeConstantAvailability::constant);
 
-  py::class_<Cesium3DTilesContent::SubtreeAvailability>(
+  py::class_<Cesium3DTiles::SubtreeAvailability>(
       m,
       "SubtreeAvailability")
       .def_static(
           "from_subtree",
-          [](Cesium3DTilesContent::ImplicitTileSubdivisionScheme
+          [](Cesium3DTiles::ImplicitTileSubdivisionScheme
                  subdivisionScheme,
              uint32_t levelsInSubtree,
-             const Cesium3DTiles::Subtree& subtree)
-              -> std::optional<Cesium3DTilesContent::SubtreeAvailability> {
-            return Cesium3DTilesContent::SubtreeAvailability::fromSubtree(
-                subdivisionScheme,
-                levelsInSubtree,
-                Cesium3DTiles::Subtree(subtree));
+             const CesiumTilesetJson::Subtree& subtree)
+              -> std::optional<Cesium3DTiles::SubtreeAvailability> {
+            // cesium-native returns a Result since v0.67; None on failure,
+            // as before
+            return std::move(Cesium3DTiles::SubtreeAvailability::fromSubtree(
+                                 subdivisionScheme,
+                                 levelsInSubtree,
+                                 CesiumTilesetJson::Subtree(subtree))
+                                 .value);
           },
           py::arg("subdivision_scheme"),
           py::arg("levels_in_subtree"),
           py::arg("subtree"))
       .def_static(
+          "from_gltf",
+          [](Cesium3DTiles::ImplicitTileSubdivisionScheme
+                 subdivisionScheme,
+             uint32_t levelsInSubtree,
+             const CesiumGltf::Model& model)
+              -> std::optional<Cesium3DTiles::SubtreeAvailability> {
+            return std::move(Cesium3DTiles::SubtreeAvailability::fromGltf(
+                                 subdivisionScheme,
+                                 levelsInSubtree,
+                                 CesiumGltf::Model(model))
+                                 .value);
+          },
+          py::arg("subdivision_scheme"),
+          py::arg("levels_in_subtree"),
+          py::arg("model"),
+          "Availability from a glTF 2.1 subtree (3DTILES_subtree); None when "
+          "the model is not a valid subtree.")
+      .def_static(
           "create_empty",
-          &Cesium3DTilesContent::SubtreeAvailability::createEmpty,
+          [](Cesium3DTiles::ImplicitTileSubdivisionScheme
+                 subdivisionScheme,
+             uint32_t levelsInSubtree,
+             bool setTilesAvailable) {
+            auto result = Cesium3DTiles::SubtreeAvailability::createEmpty(
+                subdivisionScheme,
+                levelsInSubtree,
+                setTilesAvailable);
+            if (!result.value) {
+              throw std::runtime_error(
+                  "SubtreeAvailability.create_empty failed: " +
+                  CesiumUtility::joinToString(result.errors.errors, "; "));
+            }
+            return std::move(*result.value);
+          },
           py::arg("subdivision_scheme"),
           py::arg("levels_in_subtree"),
           py::arg("set_tiles_available"))
@@ -573,7 +622,7 @@ void initTiles3dContentBindings(py::module& m) {
           py::overload_cast<
               const CesiumGeometry::QuadtreeTileID&,
               const CesiumGeometry::QuadtreeTileID&>(
-              &Cesium3DTilesContent::SubtreeAvailability::isTileAvailable,
+              &Cesium3DTiles::SubtreeAvailability::isTileAvailable,
               py::const_),
           py::arg("subtree_id"),
           py::arg("tile_id"))
@@ -582,14 +631,14 @@ void initTiles3dContentBindings(py::module& m) {
           py::overload_cast<
               const CesiumGeometry::OctreeTileID&,
               const CesiumGeometry::OctreeTileID&>(
-              &Cesium3DTilesContent::SubtreeAvailability::isTileAvailable,
+              &Cesium3DTiles::SubtreeAvailability::isTileAvailable,
               py::const_),
           py::arg("subtree_id"),
           py::arg("tile_id"))
       .def(
           "is_tile_available",
           py::overload_cast<uint32_t, uint64_t>(
-              &Cesium3DTilesContent::SubtreeAvailability::isTileAvailable,
+              &Cesium3DTiles::SubtreeAvailability::isTileAvailable,
               py::const_),
           py::arg("relative_tile_level"),
           py::arg("relative_tile_morton_id"))
@@ -599,7 +648,7 @@ void initTiles3dContentBindings(py::module& m) {
               const CesiumGeometry::QuadtreeTileID&,
               const CesiumGeometry::QuadtreeTileID&,
               bool>(
-              &Cesium3DTilesContent::SubtreeAvailability::setTileAvailable),
+              &Cesium3DTiles::SubtreeAvailability::setTileAvailable),
           py::arg("subtree_id"),
           py::arg("tile_id"),
           py::arg("is_available"))
@@ -609,85 +658,142 @@ void initTiles3dContentBindings(py::module& m) {
               const CesiumGeometry::OctreeTileID&,
               const CesiumGeometry::OctreeTileID&,
               bool>(
-              &Cesium3DTilesContent::SubtreeAvailability::setTileAvailable),
+              &Cesium3DTiles::SubtreeAvailability::setTileAvailable),
           py::arg("subtree_id"),
           py::arg("tile_id"),
           py::arg("is_available"))
       .def(
           "set_tile_available",
           py::overload_cast<uint32_t, uint64_t, bool>(
-              &Cesium3DTilesContent::SubtreeAvailability::setTileAvailable),
+              &Cesium3DTiles::SubtreeAvailability::setTileAvailable),
           py::arg("relative_tile_level"),
           py::arg("relative_tile_morton_id"),
           py::arg("is_available"))
       .def(
           "is_content_available",
-          py::overload_cast<
-              const CesiumGeometry::QuadtreeTileID&,
-              const CesiumGeometry::QuadtreeTileID&,
-              size_t>(
-              &Cesium3DTilesContent::SubtreeAvailability::isContentAvailable,
-              py::const_),
+          [](const Cesium3DTiles::SubtreeAvailability& self,
+             const CesiumGeometry::QuadtreeTileID& subtreeId,
+             const CesiumGeometry::QuadtreeTileID& tileId,
+             size_t contentId) {
+            requireSingleContent(contentId);
+            return self.isContentAvailable(subtreeId, tileId);
+          },
           py::arg("subtree_id"),
           py::arg("tile_id"),
-          py::arg("content_id"))
+          py::arg("content_id") = 0)
       .def(
           "is_content_available",
-          py::overload_cast<
-              const CesiumGeometry::OctreeTileID&,
-              const CesiumGeometry::OctreeTileID&,
-              size_t>(
-              &Cesium3DTilesContent::SubtreeAvailability::isContentAvailable,
-              py::const_),
+          [](const Cesium3DTiles::SubtreeAvailability& self,
+             const CesiumGeometry::OctreeTileID& subtreeId,
+             const CesiumGeometry::OctreeTileID& tileId,
+             size_t contentId) {
+            requireSingleContent(contentId);
+            return self.isContentAvailable(subtreeId, tileId);
+          },
           py::arg("subtree_id"),
           py::arg("tile_id"),
-          py::arg("content_id"))
+          py::arg("content_id") = 0)
       .def(
           "is_content_available",
-          py::overload_cast<uint32_t, uint64_t, size_t>(
-              &Cesium3DTilesContent::SubtreeAvailability::isContentAvailable,
-              py::const_),
+          [](const Cesium3DTiles::SubtreeAvailability& self,
+             uint32_t relativeTileLevel,
+             uint64_t relativeTileMortonId,
+             size_t contentId) {
+            requireSingleContent(contentId);
+            return self.isContentAvailable(
+                relativeTileLevel,
+                relativeTileMortonId);
+          },
           py::arg("relative_tile_level"),
           py::arg("relative_tile_morton_id"),
-          py::arg("content_id"))
+          py::arg("content_id") = 0)
       .def(
           "set_content_available",
-          py::overload_cast<
-              const CesiumGeometry::QuadtreeTileID&,
-              const CesiumGeometry::QuadtreeTileID&,
-              size_t,
-              bool>(
-              &Cesium3DTilesContent::SubtreeAvailability::setContentAvailable),
+          [](Cesium3DTiles::SubtreeAvailability& self,
+             const CesiumGeometry::QuadtreeTileID& subtreeId,
+             const CesiumGeometry::QuadtreeTileID& tileId,
+             size_t contentId,
+             bool isAvailable) {
+            requireSingleContent(contentId);
+            self.setContentAvailable(subtreeId, tileId, isAvailable);
+          },
           py::arg("subtree_id"),
           py::arg("tile_id"),
           py::arg("content_id"),
           py::arg("is_available"))
       .def(
           "set_content_available",
-          py::overload_cast<
-              const CesiumGeometry::OctreeTileID&,
-              const CesiumGeometry::OctreeTileID&,
-              size_t,
-              bool>(
-              &Cesium3DTilesContent::SubtreeAvailability::setContentAvailable),
+          [](Cesium3DTiles::SubtreeAvailability& self,
+             const CesiumGeometry::QuadtreeTileID& subtreeId,
+             const CesiumGeometry::QuadtreeTileID& tileId,
+             bool isAvailable) {
+            self.setContentAvailable(subtreeId, tileId, isAvailable);
+          },
+          py::arg("subtree_id"),
+          py::arg("tile_id"),
+          py::arg("is_available"))
+      .def(
+          "set_content_available",
+          [](Cesium3DTiles::SubtreeAvailability& self,
+             const CesiumGeometry::OctreeTileID& subtreeId,
+             const CesiumGeometry::OctreeTileID& tileId,
+             size_t contentId,
+             bool isAvailable) {
+            requireSingleContent(contentId);
+            self.setContentAvailable(subtreeId, tileId, isAvailable);
+          },
           py::arg("subtree_id"),
           py::arg("tile_id"),
           py::arg("content_id"),
           py::arg("is_available"))
       .def(
           "set_content_available",
-          py::overload_cast<uint32_t, uint64_t, size_t, bool>(
-              &Cesium3DTilesContent::SubtreeAvailability::setContentAvailable),
+          [](Cesium3DTiles::SubtreeAvailability& self,
+             const CesiumGeometry::OctreeTileID& subtreeId,
+             const CesiumGeometry::OctreeTileID& tileId,
+             bool isAvailable) {
+            self.setContentAvailable(subtreeId, tileId, isAvailable);
+          },
+          py::arg("subtree_id"),
+          py::arg("tile_id"),
+          py::arg("is_available"))
+      .def(
+          "set_content_available",
+          [](Cesium3DTiles::SubtreeAvailability& self,
+             uint32_t relativeTileLevel,
+             uint64_t relativeTileMortonId,
+             size_t contentId,
+             bool isAvailable) {
+            requireSingleContent(contentId);
+            self.setContentAvailable(
+                relativeTileLevel,
+                relativeTileMortonId,
+                isAvailable);
+          },
           py::arg("relative_tile_level"),
           py::arg("relative_tile_morton_id"),
           py::arg("content_id"),
+          py::arg("is_available"))
+      .def(
+          "set_content_available",
+          [](Cesium3DTiles::SubtreeAvailability& self,
+             uint32_t relativeTileLevel,
+             uint64_t relativeTileMortonId,
+             bool isAvailable) {
+            self.setContentAvailable(
+                relativeTileLevel,
+                relativeTileMortonId,
+                isAvailable);
+          },
+          py::arg("relative_tile_level"),
+          py::arg("relative_tile_morton_id"),
           py::arg("is_available"))
       .def(
           "is_subtree_available",
           py::overload_cast<
               const CesiumGeometry::QuadtreeTileID&,
               const CesiumGeometry::QuadtreeTileID&>(
-              &Cesium3DTilesContent::SubtreeAvailability::isSubtreeAvailable,
+              &Cesium3DTiles::SubtreeAvailability::isSubtreeAvailable,
               py::const_),
           py::arg("this_subtree_id"),
           py::arg("check_subtree_id"))
@@ -696,14 +802,14 @@ void initTiles3dContentBindings(py::module& m) {
           py::overload_cast<
               const CesiumGeometry::OctreeTileID&,
               const CesiumGeometry::OctreeTileID&>(
-              &Cesium3DTilesContent::SubtreeAvailability::isSubtreeAvailable,
+              &Cesium3DTiles::SubtreeAvailability::isSubtreeAvailable,
               py::const_),
           py::arg("this_subtree_id"),
           py::arg("check_subtree_id"))
       .def(
           "is_subtree_available",
           py::overload_cast<uint64_t>(
-              &Cesium3DTilesContent::SubtreeAvailability::isSubtreeAvailable,
+              &Cesium3DTiles::SubtreeAvailability::isSubtreeAvailable,
               py::const_),
           py::arg("relative_subtree_morton_id"))
       .def(
@@ -712,7 +818,7 @@ void initTiles3dContentBindings(py::module& m) {
               const CesiumGeometry::QuadtreeTileID&,
               const CesiumGeometry::QuadtreeTileID&,
               bool>(
-              &Cesium3DTilesContent::SubtreeAvailability::setSubtreeAvailable),
+              &Cesium3DTiles::SubtreeAvailability::setSubtreeAvailable),
           py::arg("this_subtree_id"),
           py::arg("set_subtree_id"),
           py::arg("is_available"))
@@ -722,23 +828,37 @@ void initTiles3dContentBindings(py::module& m) {
               const CesiumGeometry::OctreeTileID&,
               const CesiumGeometry::OctreeTileID&,
               bool>(
-              &Cesium3DTilesContent::SubtreeAvailability::setSubtreeAvailable),
+              &Cesium3DTiles::SubtreeAvailability::setSubtreeAvailable),
           py::arg("this_subtree_id"),
           py::arg("set_subtree_id"),
           py::arg("is_available"))
       .def(
           "set_subtree_available",
           py::overload_cast<uint64_t, bool>(
-              &Cesium3DTilesContent::SubtreeAvailability::setSubtreeAvailable),
+              &Cesium3DTiles::SubtreeAvailability::setSubtreeAvailable),
           py::arg("relative_subtree_morton_id"),
           py::arg("is_available"))
       .def(
+          "model",
+          &Cesium3DTiles::SubtreeAvailability::getModel,
+          py::return_value_policy::reference_internal,
+          "The glTF 2.1 model (3DTILES_subtree) that holds the subtree.")
+      .def(
           "subtree",
-          &Cesium3DTilesContent::SubtreeAvailability::getSubtree,
-          py::return_value_policy::reference_internal)
+          [](const Cesium3DTiles::SubtreeAvailability& self)
+              -> std::optional<CesiumTilesetJson::Subtree> {
+            // v0.67 keeps the subtree as a glTF model: this is a converted
+            // copy, no longer a reference into the availability object
+            return std::move(
+                Cesium3DTiles::SubtreeInterop::convertToTilesetJsonSubtree(
+                    CesiumGltf::Model(self.getModel()))
+                    .value);
+          },
+          "The subtree as a 3D Tiles 1.1 Subtree: a copy converted from "
+          "model(), None when the conversion fails.")
       .def(
           "is_tile_available",
-          [](const Cesium3DTilesContent::SubtreeAvailability& self,
+          [](const Cesium3DTiles::SubtreeAvailability& self,
              uint32_t relativeTileLevel,
              py::array_t<uint64_t, py::array::c_style> mortonIds) {
             auto ids = mortonIds.unchecked<1>();
@@ -759,10 +879,11 @@ void initTiles3dContentBindings(py::module& m) {
           "at the same relative level. Returns np.ndarray[bool].")
       .def(
           "is_content_available",
-          [](const Cesium3DTilesContent::SubtreeAvailability& self,
+          [](const Cesium3DTiles::SubtreeAvailability& self,
              uint32_t relativeTileLevel,
              py::array_t<uint64_t, py::array::c_style> mortonIds,
              size_t contentId) {
+            requireSingleContent(contentId);
             auto ids = mortonIds.unchecked<1>();
             const py::ssize_t n = ids.shape(0);
             py::array_t<bool> result(n);
@@ -770,91 +891,88 @@ void initTiles3dContentBindings(py::module& m) {
             {
               py::gil_scoped_release release;
               for (py::ssize_t i = 0; i < n; ++i) {
-                out[i] = self.isContentAvailable(
-                    relativeTileLevel,
-                    ids(i),
-                    contentId);
+                out[i] = self.isContentAvailable(relativeTileLevel, ids(i));
               }
             }
             return result;
           },
           py::arg("relative_tile_level"),
           py::arg("relative_tile_morton_ids"),
-          py::arg("content_id"),
+          py::arg("content_id") = 0,
           "Batch check content availability for an array of morton IDs "
           "at the same relative level. Returns np.ndarray[bool].");
 
-  py::class_<Cesium3DTilesContent::QuadtreeChildren>(m, "QuadtreeChildren")
+  py::class_<Cesium3DTiles::QuadtreeChildren>(m, "QuadtreeChildren")
       .def(
           py::init<const CesiumGeometry::QuadtreeTileID&>(),
           py::arg("tile_id"))
-      .def("size", &Cesium3DTilesContent::QuadtreeChildren::size)
-      .def("to_list", [](const Cesium3DTilesContent::QuadtreeChildren& self) {
+      .def("size", &Cesium3DTiles::QuadtreeChildren::size)
+      .def("to_list", [](const Cesium3DTiles::QuadtreeChildren& self) {
         return quadtree_children_to_vector(self);
       });
 
-  py::class_<Cesium3DTilesContent::OctreeChildren>(m, "OctreeChildren")
+  py::class_<Cesium3DTiles::OctreeChildren>(m, "OctreeChildren")
       .def(py::init<const CesiumGeometry::OctreeTileID&>(), py::arg("tile_id"))
-      .def("size", &Cesium3DTilesContent::OctreeChildren::size)
-      .def("to_list", [](const Cesium3DTilesContent::OctreeChildren& self) {
+      .def("size", &Cesium3DTiles::OctreeChildren::size)
+      .def("to_list", [](const Cesium3DTiles::OctreeChildren& self) {
         return octree_children_to_vector(self);
       });
 
-  py::class_<Cesium3DTilesContent::TileTransform>(m, "TileTransform")
+  py::class_<Cesium3DTiles::TileTransform>(m, "TileTransform")
       .def_static(
           "transform",
-          [](const Cesium3DTiles::Tile& tile) {
+          [](const CesiumTilesetJson::Tile& tile) {
             return CesiumPython::optionalToNumpy(
-                Cesium3DTilesContent::TileTransform::getTransform(tile));
+                Cesium3DTiles::TileTransform::getTransform(tile));
           })
       .def_static(
           "set_transform",
-          [](Cesium3DTiles::Tile& tile, const py::object& values) {
-            Cesium3DTilesContent::TileTransform::setTransform(
+          [](CesiumTilesetJson::Tile& tile, const py::object& values) {
+            Cesium3DTiles::TileTransform::setTransform(
                 tile,
                 toDmat<4>(values));
           });
 
-  py::class_<Cesium3DTilesContent::TileBoundingVolumes>(
+  py::class_<Cesium3DTiles::TileBoundingVolumes>(
       m,
       "TileBoundingVolumes")
       .def_static(
           "oriented_bounding_box",
-          &Cesium3DTilesContent::TileBoundingVolumes::getOrientedBoundingBox)
+          &Cesium3DTiles::TileBoundingVolumes::getOrientedBoundingBox)
       .def_static(
           "set_oriented_bounding_box",
-          &Cesium3DTilesContent::TileBoundingVolumes::setOrientedBoundingBox)
+          &Cesium3DTiles::TileBoundingVolumes::setOrientedBoundingBox)
       .def_static(
           "bounding_region",
-          &Cesium3DTilesContent::TileBoundingVolumes::getBoundingRegion,
+          &Cesium3DTiles::TileBoundingVolumes::getBoundingRegion,
           py::arg("bounding_volume"),
           py::arg("ellipsoid"))
       .def_static(
           "set_bounding_region",
-          &Cesium3DTilesContent::TileBoundingVolumes::setBoundingRegion)
+          &Cesium3DTiles::TileBoundingVolumes::setBoundingRegion)
       .def_static(
           "bounding_sphere",
-          &Cesium3DTilesContent::TileBoundingVolumes::getBoundingSphere)
+          &Cesium3DTiles::TileBoundingVolumes::getBoundingSphere)
       .def_static(
           "set_bounding_sphere",
-          &Cesium3DTilesContent::TileBoundingVolumes::setBoundingSphere)
+          &Cesium3DTiles::TileBoundingVolumes::setBoundingSphere)
       .def_static(
           "s2_cell_bounding_volume",
-          &Cesium3DTilesContent::TileBoundingVolumes::getS2CellBoundingVolume,
+          &Cesium3DTiles::TileBoundingVolumes::getS2CellBoundingVolume,
           py::arg("bounding_volume"),
           py::arg("ellipsoid"))
       .def_static(
           "set_s2_cell_bounding_volume",
-          &Cesium3DTilesContent::TileBoundingVolumes::setS2CellBoundingVolume)
+          &Cesium3DTiles::TileBoundingVolumes::setS2CellBoundingVolume)
       .def_static(
           "bounding_cylinder_region",
-          &Cesium3DTilesContent::TileBoundingVolumes::getBoundingCylinderRegion)
+          &Cesium3DTiles::TileBoundingVolumes::getBoundingCylinderRegion)
       .def_static(
           "set_bounding_cylinder_region",
-          &Cesium3DTilesContent::TileBoundingVolumes::
+          &Cesium3DTiles::TileBoundingVolumes::
               setBoundingCylinderRegion);
 
-  py::class_<Cesium3DTilesContent::ImplicitTilingUtilities>(
+  py::class_<Cesium3DTiles::ImplicitTilingUtilities>(
       m,
       "ImplicitTilingUtilities")
       .def_static(
@@ -863,87 +981,87 @@ void initTiles3dContentBindings(py::module& m) {
               const std::string&,
               const std::string&,
               const CesiumGeometry::QuadtreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::resolveUrl))
+              &Cesium3DTiles::ImplicitTilingUtilities::resolveUrl))
       .def_static(
           "resolve_url",
           py::overload_cast<
               const std::string&,
               const std::string&,
               const CesiumGeometry::OctreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::resolveUrl))
+              &Cesium3DTiles::ImplicitTilingUtilities::resolveUrl))
       .def_static(
           "compute_level_denominator",
-          &Cesium3DTilesContent::ImplicitTilingUtilities::
+          &Cesium3DTiles::ImplicitTilingUtilities::
               computeLevelDenominator)
       .def_static(
           "compute_morton_index",
           py::overload_cast<const CesiumGeometry::QuadtreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   computeMortonIndex))
       .def_static(
           "compute_morton_index",
           py::overload_cast<const CesiumGeometry::OctreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   computeMortonIndex))
       .def_static(
           "compute_relative_morton_index",
           py::overload_cast<
               const CesiumGeometry::QuadtreeTileID&,
               const CesiumGeometry::QuadtreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   computeRelativeMortonIndex))
       .def_static(
           "compute_relative_morton_index",
           py::overload_cast<
               const CesiumGeometry::OctreeTileID&,
               const CesiumGeometry::OctreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   computeRelativeMortonIndex))
       .def_static(
           "subtree_root_id",
           py::overload_cast<uint32_t, const CesiumGeometry::QuadtreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::getSubtreeRootID))
+              &Cesium3DTiles::ImplicitTilingUtilities::getSubtreeRootID))
       .def_static(
           "subtree_root_id",
           py::overload_cast<uint32_t, const CesiumGeometry::OctreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::getSubtreeRootID))
+              &Cesium3DTiles::ImplicitTilingUtilities::getSubtreeRootID))
       .def_static(
           "absolute_tile_id_to_relative",
           py::overload_cast<
               const CesiumGeometry::QuadtreeTileID&,
               const CesiumGeometry::QuadtreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   absoluteTileIDToRelative))
       .def_static(
           "absolute_tile_id_to_relative",
           py::overload_cast<
               const CesiumGeometry::OctreeTileID&,
               const CesiumGeometry::OctreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   absoluteTileIDToRelative))
       .def_static(
           "parent_id",
           py::overload_cast<const CesiumGeometry::QuadtreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::getParentID))
+              &Cesium3DTiles::ImplicitTilingUtilities::getParentID))
       .def_static(
           "parent_id",
           py::overload_cast<const CesiumGeometry::OctreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::getParentID))
+              &Cesium3DTiles::ImplicitTilingUtilities::getParentID))
       .def_static(
           "children",
           py::overload_cast<const CesiumGeometry::QuadtreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::getChildren))
+              &Cesium3DTiles::ImplicitTilingUtilities::getChildren))
       .def_static(
           "children",
           py::overload_cast<const CesiumGeometry::OctreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::getChildren))
+              &Cesium3DTiles::ImplicitTilingUtilities::getChildren))
       .def_static(
           "compute_bounding_volume",
           py::overload_cast<
-              const Cesium3DTiles::BoundingVolume&,
+              const CesiumTilesetJson::BoundingVolume&,
               const CesiumGeometry::QuadtreeTileID&,
               const CesiumGeospatial::Ellipsoid&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   computeBoundingVolume),
           py::arg("root_bounding_volume"),
           py::arg("tile_id"),
@@ -951,10 +1069,10 @@ void initTiles3dContentBindings(py::module& m) {
       .def_static(
           "compute_bounding_volume",
           py::overload_cast<
-              const Cesium3DTiles::BoundingVolume&,
+              const CesiumTilesetJson::BoundingVolume&,
               const CesiumGeometry::OctreeTileID&,
               const CesiumGeospatial::Ellipsoid&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   computeBoundingVolume),
           py::arg("root_bounding_volume"),
           py::arg("tile_id"),
@@ -965,7 +1083,7 @@ void initTiles3dContentBindings(py::module& m) {
               const CesiumGeospatial::BoundingRegion&,
               const CesiumGeometry::QuadtreeTileID&,
               const CesiumGeospatial::Ellipsoid&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   computeBoundingVolume),
           py::arg("root_bounding_volume"),
           py::arg("tile_id"),
@@ -976,7 +1094,7 @@ void initTiles3dContentBindings(py::module& m) {
               const CesiumGeospatial::BoundingRegion&,
               const CesiumGeometry::OctreeTileID&,
               const CesiumGeospatial::Ellipsoid&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   computeBoundingVolume),
           py::arg("root_bounding_volume"),
           py::arg("tile_id"),
@@ -986,7 +1104,7 @@ void initTiles3dContentBindings(py::module& m) {
           py::overload_cast<
               const CesiumGeometry::OrientedBoundingBox&,
               const CesiumGeometry::QuadtreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   computeBoundingVolume),
           py::arg("root_bounding_volume"),
           py::arg("tile_id"))
@@ -995,7 +1113,7 @@ void initTiles3dContentBindings(py::module& m) {
           py::overload_cast<
               const CesiumGeometry::OrientedBoundingBox&,
               const CesiumGeometry::OctreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   computeBoundingVolume),
           py::arg("root_bounding_volume"),
           py::arg("tile_id"))
@@ -1005,7 +1123,7 @@ void initTiles3dContentBindings(py::module& m) {
               const CesiumGeospatial::S2CellBoundingVolume&,
               const CesiumGeometry::QuadtreeTileID&,
               const CesiumGeospatial::Ellipsoid&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   computeBoundingVolume),
           py::arg("root_bounding_volume"),
           py::arg("tile_id"),
@@ -1016,7 +1134,7 @@ void initTiles3dContentBindings(py::module& m) {
               const CesiumGeospatial::S2CellBoundingVolume&,
               const CesiumGeometry::OctreeTileID&,
               const CesiumGeospatial::Ellipsoid&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   computeBoundingVolume),
           py::arg("root_bounding_volume"),
           py::arg("tile_id"),
@@ -1026,7 +1144,7 @@ void initTiles3dContentBindings(py::module& m) {
           py::overload_cast<
               const CesiumGeometry::BoundingCylinderRegion&,
               const CesiumGeometry::QuadtreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   computeBoundingVolume),
           py::arg("root_bounding_volume"),
           py::arg("tile_id"))
@@ -1035,7 +1153,7 @@ void initTiles3dContentBindings(py::module& m) {
           py::overload_cast<
               const CesiumGeometry::BoundingCylinderRegion&,
               const CesiumGeometry::OctreeTileID&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   computeBoundingVolume),
           py::arg("root_bounding_volume"),
           py::arg("tile_id"))
@@ -1045,7 +1163,7 @@ void initTiles3dContentBindings(py::module& m) {
               const CesiumGeospatial::BoundingRegion&,
               const CesiumGeometry::QuadtreeTileID&,
               const CesiumGeospatial::Ellipsoid&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   computeBoundingVolume),
           py::arg("root_bounding_region"),
           py::arg("tile_id"),
@@ -1056,7 +1174,7 @@ void initTiles3dContentBindings(py::module& m) {
               const CesiumGeospatial::BoundingRegion&,
               const CesiumGeometry::OctreeTileID&,
               const CesiumGeospatial::Ellipsoid&>(
-              &Cesium3DTilesContent::ImplicitTilingUtilities::
+              &Cesium3DTiles::ImplicitTilingUtilities::
                   computeBoundingVolume),
           py::arg("root_bounding_region"),
           py::arg("tile_id"),
@@ -1080,7 +1198,7 @@ void initTiles3dContentBindings(py::module& m) {
                     buf(i, 0),
                     buf(i, 1),
                     buf(i, 2));
-                out[i] = Cesium3DTilesContent::ImplicitTilingUtilities::
+                out[i] = Cesium3DTiles::ImplicitTilingUtilities::
                     computeMortonIndex(tid);
               }
             }
@@ -1090,7 +1208,12 @@ void initTiles3dContentBindings(py::module& m) {
           "Batch compute morton indices for an (N,3) array of "
           "(level, x, y) quadtree tile IDs. Returns np.ndarray[uint64].");
 
+  // cesium-native v0.67 renamed registerAllTileContentTypes to
+  // registerAllConverterTypes; both names are kept in Python.
   m.def(
       "register_all_tile_content_types",
-      &Cesium3DTilesContent::registerAllTileContentTypes);
+      &CesiumGltfConverters::registerAllConverterTypes);
+  m.def(
+      "register_all_converter_types",
+      &CesiumGltfConverters::registerAllConverterTypes);
 }

@@ -3,7 +3,7 @@
 #include "JsonConversions.h"
 #include "NumpyConversions.h"
 
-#include <Cesium3DTilesSelection/BoundingVolume.h>
+#include <Cesium3DTiles/BoundingVolume.h>
 #include <Cesium3DTilesSelection/CesiumIonTilesetContentLoaderFactory.h>
 #include <Cesium3DTilesSelection/DebugTileStateDatabase.h>
 #include <Cesium3DTilesSelection/EllipsoidTilesetLoader.h>
@@ -27,7 +27,7 @@
 #include <Cesium3DTilesSelection/TileLoadResult.h>
 #include <Cesium3DTilesSelection/TileLoadTask.h>
 #include <Cesium3DTilesSelection/TileOcclusionRendererProxy.h>
-#include <Cesium3DTilesSelection/TileRefine.h>
+#include <Cesium3DTiles/TileRefine.h>
 #include <Cesium3DTilesSelection/TileSelectionState.h>
 #include <Cesium3DTilesSelection/Tileset.h>
 #include <Cesium3DTilesSelection/TilesetContentLoader.h>
@@ -44,7 +44,7 @@
 #include <Cesium3DTilesSelection/ViewUpdateResult.h>
 #include <CesiumGeometry/OrientedBoundingBox.h>
 #include <CesiumGeospatial/Ellipsoid.h>
-#include <CesiumGltf/ImageAsset.h>
+#include <CesiumImage/ImageAsset.h>
 #include <CesiumRasterOverlays/RasterOverlay.h>
 #include <CesiumRasterOverlays/RasterOverlayTile.h>
 #include <CesiumRasterOverlays/RasterizedPolygonsOverlay.h>
@@ -90,8 +90,8 @@ struct is_copy_assignable<Cesium3DTilesSelection::TileChildrenResult>
 namespace pybind11 {
 namespace detail {
 template <>
-struct type_caster<Cesium3DTilesSelection::BoundingVolume>
-    : public type_caster_base<Cesium3DTilesSelection::BoundingVolume> {};
+struct type_caster<Cesium3DTiles::BoundingVolume>
+    : public type_caster_base<Cesium3DTiles::BoundingVolume> {};
 } // namespace detail
 } // namespace pybind11
 
@@ -384,7 +384,7 @@ public:
   }
 
   void* prepareRasterInLoadThread(
-      CesiumGltf::ImageAsset& image,
+      CesiumImage::ImageAsset& image,
       const std::any& /*rendererOptions*/) override {
     py::gil_scoped_acquire gil;
     py::function override_ = pybind11::get_override(
@@ -558,7 +558,7 @@ public:
       return false;
     }
     const CesiumGeometry::OrientedBoundingBox obb =
-        Cesium3DTilesSelection::getOrientedBoundingBoxFromBoundingVolume(
+        Cesium3DTiles::getOrientedBoundingBoxFromBoundingVolume(
             tile.getBoundingVolume(),
             _ellipsoid);
     const glm::dvec3& center = obb.getCenter();
@@ -975,26 +975,27 @@ void initTiles3dSelectionBindings(py::module& m) {
           "priority",
           &Cesium3DTilesSelection::TileLoadTask::priority);
 
-  py::class_<Cesium3DTilesSelection::BoundingVolume>(m, "BoundingVolume")
+  py::class_<Cesium3DTiles::BoundingVolume>(m, "BoundingVolume")
       .def_property_readonly(
           "center",
-          [](const Cesium3DTilesSelection::BoundingVolume& self) {
+          [](const Cesium3DTiles::BoundingVolume& self) {
             return toNumpy(
-                Cesium3DTilesSelection::getBoundingVolumeCenter(self));
+                Cesium3DTiles::getBoundingVolumeCenter(self));
           })
       .def(
           "as_oriented_bounding_box",
-          [](const Cesium3DTilesSelection::BoundingVolume& self,
+          [](const Cesium3DTiles::BoundingVolume& self,
              const CesiumGeospatial::Ellipsoid& ellipsoid) {
-            return Cesium3DTilesSelection::
-                getOrientedBoundingBoxFromBoundingVolume(self, ellipsoid);
+            return Cesium3DTiles::getOrientedBoundingBoxFromBoundingVolume(
+                self,
+                ellipsoid);
           },
           py::arg("ellipsoid") = CesiumGeospatial::Ellipsoid::WGS84)
       .def(
           "transform",
-          [](const Cesium3DTilesSelection::BoundingVolume& self,
+          [](const Cesium3DTiles::BoundingVolume& self,
              const py::handle& transform) {
-            return Cesium3DTilesSelection::transformBoundingVolume(
+            return Cesium3DTiles::transformBoundingVolume(
                 toDmat<4>(transform),
                 self);
           },
@@ -1002,9 +1003,9 @@ void initTiles3dSelectionBindings(py::module& m) {
           "Transform this bounding volume by the given 4x4 matrix.")
       .def(
           "estimate_globe_rectangle",
-          [](const Cesium3DTilesSelection::BoundingVolume& self,
+          [](const Cesium3DTiles::BoundingVolume& self,
              const CesiumGeospatial::Ellipsoid& ellipsoid) {
-            return Cesium3DTilesSelection::estimateGlobeRectangle(
+            return Cesium3DTiles::estimateGlobeRectangle(
                 self,
                 ellipsoid);
           },
@@ -1013,10 +1014,10 @@ void initTiles3dSelectionBindings(py::module& m) {
           "estimable.")
       .def_property_readonly(
           "bounding_region",
-          [](const Cesium3DTilesSelection::BoundingVolume& self)
+          [](const Cesium3DTiles::BoundingVolume& self)
               -> std::optional<CesiumGeospatial::BoundingRegion> {
             const auto* ptr =
-                Cesium3DTilesSelection::getBoundingRegionFromBoundingVolume(
+                Cesium3DTiles::getBoundingRegionFromBoundingVolume(
                     self);
             if (ptr)
               return *ptr;
@@ -1026,21 +1027,21 @@ void initTiles3dSelectionBindings(py::module& m) {
       .def_static(
           "from_obb",
           [](const CesiumGeometry::OrientedBoundingBox& obb) {
-            return Cesium3DTilesSelection::BoundingVolume(obb);
+            return Cesium3DTiles::BoundingVolume(obb);
           },
           py::arg("obb"),
           "Construct a BoundingVolume wrapping an OrientedBoundingBox.")
       .def_static(
           "from_sphere",
           [](const CesiumGeometry::BoundingSphere& sphere) {
-            return Cesium3DTilesSelection::BoundingVolume(sphere);
+            return Cesium3DTiles::BoundingVolume(sphere);
           },
           py::arg("sphere"),
           "Construct a BoundingVolume wrapping a BoundingSphere.")
       .def_static(
           "from_region",
           [](const CesiumGeospatial::BoundingRegion& region) {
-            return Cesium3DTilesSelection::BoundingVolume(region);
+            return Cesium3DTiles::BoundingVolume(region);
           },
           py::arg("region"),
           "Construct a BoundingVolume wrapping a BoundingRegion.")
@@ -1048,7 +1049,7 @@ void initTiles3dSelectionBindings(py::module& m) {
           "from_loose_region",
           [](const CesiumGeospatial::BoundingRegionWithLooseFittingHeights&
                  region) {
-            return Cesium3DTilesSelection::BoundingVolume(region);
+            return Cesium3DTiles::BoundingVolume(region);
           },
           py::arg("region"),
           "Construct a BoundingVolume wrapping a "
@@ -1056,18 +1057,18 @@ void initTiles3dSelectionBindings(py::module& m) {
       .def_static(
           "from_s2",
           [](const CesiumGeospatial::S2CellBoundingVolume& s2) {
-            return Cesium3DTilesSelection::BoundingVolume(s2);
+            return Cesium3DTiles::BoundingVolume(s2);
           },
           py::arg("s2"),
           "Construct a BoundingVolume wrapping an S2CellBoundingVolume.")
       .def_static(
           "from_cylinder",
           [](const CesiumGeometry::BoundingCylinderRegion& cylinder) {
-            return Cesium3DTilesSelection::BoundingVolume(cylinder);
+            return Cesium3DTiles::BoundingVolume(cylinder);
           },
           py::arg("cylinder"),
           "Construct a BoundingVolume wrapping a BoundingCylinderRegion.")
-      .def("__repr__", [](const Cesium3DTilesSelection::BoundingVolume& self) {
+      .def("__repr__", [](const Cesium3DTiles::BoundingVolume& self) {
         return std::visit(
             [](const auto& v) -> std::string {
               using T = std::decay_t<decltype(v)>;
@@ -1113,7 +1114,17 @@ void initTiles3dSelectionBindings(py::module& m) {
       .def_readwrite(
           "apply_texture_transform",
           &Cesium3DTilesSelection::TilesetContentOptions::
-              applyTextureTransform);
+              applyTextureTransform)
+      .def_readwrite(
+          "primitive_mode_options",
+          &Cesium3DTilesSelection::TilesetContentOptions::primitiveModeOptions,
+          "cesium_native.gltf.reader.MeshPrimitiveModeOptions: which strip / loop / "
+          "fan primitives are converted to lists while loading.")
+      .def_readwrite(
+          "spz_decoder_options",
+          &Cesium3DTilesSelection::TilesetContentOptions::spzDecoderOptions,
+          "cesium_native.gltf.reader.SpzDecoderOptions for Gaussian splats "
+          "compressed with SPZ.");
 
   py::class_<Cesium3DTilesSelection::TileLoadInput>(m, "TileLoadInput")
       .def_property_readonly(
@@ -1708,9 +1719,9 @@ void initTiles3dSelectionBindings(py::module& m) {
           "message",
           &Cesium3DTilesSelection::TilesetLoadFailureDetails::message);
 
-  py::enum_<Cesium3DTilesSelection::TileRefine>(m, "TileRefine")
-      .value("Add", Cesium3DTilesSelection::TileRefine::Add)
-      .value("Replace", Cesium3DTilesSelection::TileRefine::Replace)
+  py::enum_<Cesium3DTiles::TileRefine>(m, "TileRefine")
+      .value("Add", Cesium3DTiles::TileRefine::Add)
+      .value("Replace", Cesium3DTiles::TileRefine::Replace)
       .export_values();
 
   py::class_<Cesium3DTilesSelection::SampleHeightResult>(
@@ -2468,7 +2479,7 @@ void initTiles3dSelectionBindings(py::module& m) {
               py::gil_scoped_release release;
               for (py::ssize_t i = 0; i < n; ++i) {
                 const auto center =
-                    Cesium3DTilesSelection::getBoundingVolumeCenter(
+                    Cesium3DTiles::getBoundingVolumeCenter(
                         tiles[static_cast<size_t>(i)]->getBoundingVolume());
                 buf[i * 3 + 0] = center.x;
                 buf[i * 3 + 1] = center.y;
@@ -2893,7 +2904,9 @@ void initTiles3dSelectionBindings(py::module& m) {
           py::arg("show_credits_on_screen"))
       .def_property_readonly(
           "root_tile",
-          &Cesium3DTilesSelection::Tileset::getRootTile,
+          py::overload_cast<>(
+              &Cesium3DTilesSelection::Tileset::getRootTile,
+              py::const_),
           py::return_value_policy::reference)
       .def_property_readonly(
           "number_of_tiles_loaded",

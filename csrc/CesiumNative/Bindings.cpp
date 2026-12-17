@@ -1,6 +1,6 @@
 #include "BindingsRegistry.h"
 
-#include <Cesium3DTilesContent/registerAllTileContentTypes.h>
+#include <CesiumGltfConverters/registerAllConverterTypes.h>
 
 #include <pybind11/pybind11.h>
 
@@ -12,16 +12,16 @@ PYBIND11_MODULE(_native, m) {
   // Without this every tile is "unknown content" until the caller remembers
   // to call cesium_native.tiles.content.register_all_tile_content_types(); do it
   // once here (the call is idempotent, calling it again is harmless).
-  Cesium3DTilesContent::registerAllTileContentTypes();
+  CesiumGltfConverters::registerAllConverterTypes();
 
   // Canonical Python-facing submodules.
   auto async_ = m.def_submodule("async_", "CesiumAsync");
   auto tiles = m.def_submodule("tiles", "Cesium3DTiles");
   auto tilesContent = tiles.def_submodule("content", "Cesium3DTilesContent");
-  auto tilesReader = tiles.def_submodule("reader", "Cesium3DTilesReader");
+  auto tilesReader = tiles.def_submodule("reader", "CesiumTilesetJsonReader");
   auto tilesSelection =
       tiles.def_submodule("selection", "Cesium3DTilesSelection");
-  auto tilesWriter = tiles.def_submodule("writer", "Cesium3DTilesWriter");
+  auto tilesWriter = tiles.def_submodule("writer", "CesiumTilesetJsonWriter");
   auto curl = m.def_submodule("curl", "CesiumCurl");
   auto geometry = m.def_submodule("geometry", "CesiumGeometry");
   auto geospatial = m.def_submodule("geospatial", "CesiumGeospatial");

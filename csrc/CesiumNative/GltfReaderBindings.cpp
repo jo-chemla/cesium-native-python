@@ -7,7 +7,7 @@
 #include <CesiumAsync/IAssetAccessor.h>
 #include <CesiumGltfReader/GltfReader.h>
 #include <CesiumGltfReader/GltfSharedAssetSystem.h>
-#include <CesiumGltfReader/ImageDecoder.h>
+#include <CesiumImage/ImageDecoder.h>
 #include <CesiumGltfReader/NetworkImageAssetDescriptor.h>
 #include <CesiumGltfReader/NetworkSchemaAssetDescriptor.h>
 
@@ -40,8 +40,45 @@ void initGltfReaderBindings(py::module& m) {
             return self.model.has_value();
           });
 
+  py::class_<CesiumGltfReader::SpzDecoderOptions>(m, "SpzDecoderOptions")
+      .def(py::init<>())
+      .def_readwrite(
+          "force_float_accessors",
+          &CesiumGltfReader::SpzDecoderOptions::forceFloatAccessors,
+          "Decode every SPZ accessor as FLOAT (the behaviour before "
+          "cesium-native v0.67); default False.")
+      .def_readwrite(
+          "apply_sigmoid_to_opacity",
+          &CesiumGltfReader::SpzDecoderOptions::applySigmoidToOpacity)
+      .def_readwrite(
+          "preserve_log_scale_values",
+          &CesiumGltfReader::SpzDecoderOptions::preserveLogScaleValues);
+
+  py::class_<CesiumGltfReader::MeshPrimitiveModeOptions>(
+      m,
+      "MeshPrimitiveModeOptions")
+      .def(py::init<>())
+      .def_readwrite(
+          "convert_line_strip",
+          &CesiumGltfReader::MeshPrimitiveModeOptions::convertLineStrip)
+      .def_readwrite(
+          "convert_line_loop",
+          &CesiumGltfReader::MeshPrimitiveModeOptions::convertLineLoop)
+      .def_readwrite(
+          "convert_triangle_strip",
+          &CesiumGltfReader::MeshPrimitiveModeOptions::convertTriangleStrip)
+      .def_readwrite(
+          "convert_triangle_fan",
+          &CesiumGltfReader::MeshPrimitiveModeOptions::convertTriangleFan);
+
   py::class_<CesiumGltfReader::GltfReaderOptions>(m, "GltfReaderOptions")
       .def(py::init<>())
+      .def_readwrite(
+          "primitive_mode_options",
+          &CesiumGltfReader::GltfReaderOptions::primitiveModeOptions)
+      .def_readwrite(
+          "spz_decoder_options",
+          &CesiumGltfReader::GltfReaderOptions::spzDecoderOptions)
       .def_readwrite(
           "decode_data_urls",
           &CesiumGltfReader::GltfReaderOptions::decodeDataUrls)
@@ -105,31 +142,31 @@ void initGltfReaderBindings(py::module& m) {
           py::is_operator());
 
   // ---- ImageReaderResult ----------------------------------------------------
-  py::class_<CesiumGltfReader::ImageReaderResult>(m, "ImageReaderResult")
-      .def_readonly("image", &CesiumGltfReader::ImageReaderResult::pImage)
-      .def_readonly("errors", &CesiumGltfReader::ImageReaderResult::errors)
-      .def_readonly("warnings", &CesiumGltfReader::ImageReaderResult::warnings);
+  py::class_<CesiumImage::ImageReaderResult>(m, "ImageReaderResult")
+      .def_readonly("image", &CesiumImage::ImageReaderResult::pImage)
+      .def_readonly("errors", &CesiumImage::ImageReaderResult::errors)
+      .def_readonly("warnings", &CesiumImage::ImageReaderResult::warnings);
 
   // ---- ImageDecoder --------------------------------------------------------
-  py::class_<CesiumGltfReader::ImageDecoder>(m, "ImageDecoder")
+  py::class_<CesiumImage::ImageDecoder>(m, "ImageDecoder")
       .def_static(
           "read_image",
           [](const py::bytes& data,
-             std::optional<CesiumGltf::Ktx2TranscodeTargets>
+             std::optional<CesiumImage::Ktx2TranscodeTargets>
                  ktx2TranscodeTargets) {
             std::vector<std::byte> buffer = CesiumPython::bytesToVector(data);
             std::span<const std::byte> view(buffer.data(), buffer.size());
-            return CesiumGltfReader::ImageDecoder::readImage(
+            return CesiumImage::ImageDecoder::readImage(
                 view,
                 ktx2TranscodeTargets.value_or(
-                    CesiumGltf::Ktx2TranscodeTargets()));
+                    CesiumImage::Ktx2TranscodeTargets()));
           },
           py::arg("data"),
           py::arg("ktx2_transcode_targets") = py::none(),
           "Decode an image from bytes (PNG, JPEG, KTX2, WebP, etc.).")
       .def_static(
           "generate_mip_maps",
-          &CesiumGltfReader::ImageDecoder::generateMipMaps,
+          &CesiumImage::ImageDecoder::generateMipMaps,
           py::arg("image"),
           "Generate mip maps for an ImageAsset. Returns an error string on "
           "failure, or None on success.");

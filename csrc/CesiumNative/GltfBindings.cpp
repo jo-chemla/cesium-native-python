@@ -30,18 +30,17 @@
 #include <CesiumGltf/ExtensionExtMeshGpuInstancing.h>
 #include <CesiumGltf/ExtensionKhrGaussianSplatting.h>
 #include <CesiumGltf/ExtensionKhrGaussianSplattingCompressionSpz2.h>
-#include <CesiumGltf/ExtensionKhrGaussianSplattingHintsValue.h>
 #include <CesiumGltf/ExtensionKhrMaterialsUnlit.h>
 #include <CesiumGltf/ExtensionMeshPrimitiveExtStructuralMetadata.h>
 #include <CesiumGltf/ExtensionModelExtStructuralMetadata.h>
 #include <CesiumGltf/FeatureId.h>
 #include <CesiumGltf/FeatureIdTexture.h>
 #include <CesiumGltf/Image.h>
-#include <CesiumGltf/ImageAsset.h>
+#include <CesiumImage/ImageAsset.h>
 #include <glm/glm.hpp>
 #include <CesiumGltf/InstanceAttributeSemantics.h>
 #include <CesiumGltf/KhrTextureTransform.h>
-#include <CesiumGltf/Ktx2TranscodeTargets.h>
+#include <CesiumImage/Ktx2TranscodeTargets.h>
 #include <CesiumGltf/Material.h>
 #include <CesiumGltf/MaterialNormalTextureInfo.h>
 #include <CesiumGltf/MaterialOcclusionTextureInfo.h>
@@ -120,141 +119,141 @@ template <typename T> struct ScalarOfT<T, std::void_t<typename T::value_type>> {
 
 void initGltfBindings(py::module& m) {
   // ---- Enums & GPU formats ------------------------------------------------
-  py::enum_<CesiumGltf::GpuCompressedPixelFormat>(m, "GpuCompressedPixelFormat")
-      .value("NONE", CesiumGltf::GpuCompressedPixelFormat::NONE)
-      .value("ETC1_RGB", CesiumGltf::GpuCompressedPixelFormat::ETC1_RGB)
-      .value("ETC2_RGBA", CesiumGltf::GpuCompressedPixelFormat::ETC2_RGBA)
-      .value("BC1_RGB", CesiumGltf::GpuCompressedPixelFormat::BC1_RGB)
-      .value("BC3_RGBA", CesiumGltf::GpuCompressedPixelFormat::BC3_RGBA)
-      .value("BC4_R", CesiumGltf::GpuCompressedPixelFormat::BC4_R)
-      .value("BC5_RG", CesiumGltf::GpuCompressedPixelFormat::BC5_RG)
-      .value("BC7_RGBA", CesiumGltf::GpuCompressedPixelFormat::BC7_RGBA)
-      .value("PVRTC1_4_RGB", CesiumGltf::GpuCompressedPixelFormat::PVRTC1_4_RGB)
+  py::enum_<CesiumImage::GpuCompressedPixelFormat>(m, "GpuCompressedPixelFormat")
+      .value("NONE", CesiumImage::GpuCompressedPixelFormat::NONE)
+      .value("ETC1_RGB", CesiumImage::GpuCompressedPixelFormat::ETC1_RGB)
+      .value("ETC2_RGBA", CesiumImage::GpuCompressedPixelFormat::ETC2_RGBA)
+      .value("BC1_RGB", CesiumImage::GpuCompressedPixelFormat::BC1_RGB)
+      .value("BC3_RGBA", CesiumImage::GpuCompressedPixelFormat::BC3_RGBA)
+      .value("BC4_R", CesiumImage::GpuCompressedPixelFormat::BC4_R)
+      .value("BC5_RG", CesiumImage::GpuCompressedPixelFormat::BC5_RG)
+      .value("BC7_RGBA", CesiumImage::GpuCompressedPixelFormat::BC7_RGBA)
+      .value("PVRTC1_4_RGB", CesiumImage::GpuCompressedPixelFormat::PVRTC1_4_RGB)
       .value(
           "PVRTC1_4_RGBA",
-          CesiumGltf::GpuCompressedPixelFormat::PVRTC1_4_RGBA)
+          CesiumImage::GpuCompressedPixelFormat::PVRTC1_4_RGBA)
       .value(
           "ASTC_4x4_RGBA",
-          CesiumGltf::GpuCompressedPixelFormat::ASTC_4x4_RGBA)
-      .value("PVRTC2_4_RGB", CesiumGltf::GpuCompressedPixelFormat::PVRTC2_4_RGB)
+          CesiumImage::GpuCompressedPixelFormat::ASTC_4x4_RGBA)
+      .value("PVRTC2_4_RGB", CesiumImage::GpuCompressedPixelFormat::PVRTC2_4_RGB)
       .value(
           "PVRTC2_4_RGBA",
-          CesiumGltf::GpuCompressedPixelFormat::PVRTC2_4_RGBA)
-      .value("ETC2_EAC_R11", CesiumGltf::GpuCompressedPixelFormat::ETC2_EAC_R11)
+          CesiumImage::GpuCompressedPixelFormat::PVRTC2_4_RGBA)
+      .value("ETC2_EAC_R11", CesiumImage::GpuCompressedPixelFormat::ETC2_EAC_R11)
       .value(
           "ETC2_EAC_RG11",
-          CesiumGltf::GpuCompressedPixelFormat::ETC2_EAC_RG11)
+          CesiumImage::GpuCompressedPixelFormat::ETC2_EAC_RG11)
       .export_values();
 
-  py::class_<CesiumGltf::SupportedGpuCompressedPixelFormats>(
+  py::class_<CesiumImage::SupportedGpuCompressedPixelFormats>(
       m,
       "SupportedGpuCompressedPixelFormats")
       .def(py::init<>())
       .def_readwrite(
           "ETC1_RGB",
-          &CesiumGltf::SupportedGpuCompressedPixelFormats::ETC1_RGB)
+          &CesiumImage::SupportedGpuCompressedPixelFormats::ETC1_RGB)
       .def_readwrite(
           "ETC2_RGBA",
-          &CesiumGltf::SupportedGpuCompressedPixelFormats::ETC2_RGBA)
+          &CesiumImage::SupportedGpuCompressedPixelFormats::ETC2_RGBA)
       .def_readwrite(
           "BC1_RGB",
-          &CesiumGltf::SupportedGpuCompressedPixelFormats::BC1_RGB)
+          &CesiumImage::SupportedGpuCompressedPixelFormats::BC1_RGB)
       .def_readwrite(
           "BC3_RGBA",
-          &CesiumGltf::SupportedGpuCompressedPixelFormats::BC3_RGBA)
+          &CesiumImage::SupportedGpuCompressedPixelFormats::BC3_RGBA)
       .def_readwrite(
           "BC4_R",
-          &CesiumGltf::SupportedGpuCompressedPixelFormats::BC4_R)
+          &CesiumImage::SupportedGpuCompressedPixelFormats::BC4_R)
       .def_readwrite(
           "BC5_RG",
-          &CesiumGltf::SupportedGpuCompressedPixelFormats::BC5_RG)
+          &CesiumImage::SupportedGpuCompressedPixelFormats::BC5_RG)
       .def_readwrite(
           "BC7_RGBA",
-          &CesiumGltf::SupportedGpuCompressedPixelFormats::BC7_RGBA)
+          &CesiumImage::SupportedGpuCompressedPixelFormats::BC7_RGBA)
       .def_readwrite(
           "PVRTC1_4_RGB",
-          &CesiumGltf::SupportedGpuCompressedPixelFormats::PVRTC1_4_RGB)
+          &CesiumImage::SupportedGpuCompressedPixelFormats::PVRTC1_4_RGB)
       .def_readwrite(
           "PVRTC1_4_RGBA",
-          &CesiumGltf::SupportedGpuCompressedPixelFormats::PVRTC1_4_RGBA)
+          &CesiumImage::SupportedGpuCompressedPixelFormats::PVRTC1_4_RGBA)
       .def_readwrite(
           "ASTC_4x4_RGBA",
-          &CesiumGltf::SupportedGpuCompressedPixelFormats::ASTC_4x4_RGBA)
+          &CesiumImage::SupportedGpuCompressedPixelFormats::ASTC_4x4_RGBA)
       .def_readwrite(
           "PVRTC2_4_RGB",
-          &CesiumGltf::SupportedGpuCompressedPixelFormats::PVRTC2_4_RGB)
+          &CesiumImage::SupportedGpuCompressedPixelFormats::PVRTC2_4_RGB)
       .def_readwrite(
           "PVRTC2_4_RGBA",
-          &CesiumGltf::SupportedGpuCompressedPixelFormats::PVRTC2_4_RGBA)
+          &CesiumImage::SupportedGpuCompressedPixelFormats::PVRTC2_4_RGBA)
       .def_readwrite(
           "ETC2_EAC_R11",
-          &CesiumGltf::SupportedGpuCompressedPixelFormats::ETC2_EAC_R11)
+          &CesiumImage::SupportedGpuCompressedPixelFormats::ETC2_EAC_R11)
       .def_readwrite(
           "ETC2_EAC_RG11",
-          &CesiumGltf::SupportedGpuCompressedPixelFormats::ETC2_EAC_RG11);
+          &CesiumImage::SupportedGpuCompressedPixelFormats::ETC2_EAC_RG11);
 
-  py::class_<CesiumGltf::Ktx2TranscodeTargets>(m, "Ktx2TranscodeTargets")
+  py::class_<CesiumImage::Ktx2TranscodeTargets>(m, "Ktx2TranscodeTargets")
       .def(py::init<>())
       .def(
           py::init<
-              const CesiumGltf::SupportedGpuCompressedPixelFormats&,
+              const CesiumImage::SupportedGpuCompressedPixelFormats&,
               bool>(),
           py::arg("supported_formats"),
           py::arg("preserve_high_quality"))
-      .def_readwrite("ETC1S_R", &CesiumGltf::Ktx2TranscodeTargets::ETC1S_R)
-      .def_readwrite("ETC1S_RG", &CesiumGltf::Ktx2TranscodeTargets::ETC1S_RG)
-      .def_readwrite("ETC1S_RGB", &CesiumGltf::Ktx2TranscodeTargets::ETC1S_RGB)
+      .def_readwrite("ETC1S_R", &CesiumImage::Ktx2TranscodeTargets::ETC1S_R)
+      .def_readwrite("ETC1S_RG", &CesiumImage::Ktx2TranscodeTargets::ETC1S_RG)
+      .def_readwrite("ETC1S_RGB", &CesiumImage::Ktx2TranscodeTargets::ETC1S_RGB)
       .def_readwrite(
           "ETC1S_RGBA",
-          &CesiumGltf::Ktx2TranscodeTargets::ETC1S_RGBA)
-      .def_readwrite("UASTC_R", &CesiumGltf::Ktx2TranscodeTargets::UASTC_R)
-      .def_readwrite("UASTC_RG", &CesiumGltf::Ktx2TranscodeTargets::UASTC_RG)
-      .def_readwrite("UASTC_RGB", &CesiumGltf::Ktx2TranscodeTargets::UASTC_RGB)
+          &CesiumImage::Ktx2TranscodeTargets::ETC1S_RGBA)
+      .def_readwrite("UASTC_R", &CesiumImage::Ktx2TranscodeTargets::UASTC_R)
+      .def_readwrite("UASTC_RG", &CesiumImage::Ktx2TranscodeTargets::UASTC_RG)
+      .def_readwrite("UASTC_RGB", &CesiumImage::Ktx2TranscodeTargets::UASTC_RGB)
       .def_readwrite(
           "UASTC_RGBA",
-          &CesiumGltf::Ktx2TranscodeTargets::UASTC_RGBA);
+          &CesiumImage::Ktx2TranscodeTargets::UASTC_RGBA);
 
-  py::class_<CesiumGltf::ImageAssetMipPosition>(m, "ImageAssetMipPosition")
+  py::class_<CesiumImage::ImageAssetMipPosition>(m, "ImageAssetMipPosition")
       .def(py::init<>())
       .def_readwrite(
           "byte_offset",
-          &CesiumGltf::ImageAssetMipPosition::byteOffset)
-      .def_readwrite("byte_size", &CesiumGltf::ImageAssetMipPosition::byteSize);
+          &CesiumImage::ImageAssetMipPosition::byteOffset)
+      .def_readwrite("byte_size", &CesiumImage::ImageAssetMipPosition::byteSize);
 
   py::class_<
-      CesiumGltf::ImageAsset,
-      CesiumUtility::IntrusivePointer<CesiumGltf::ImageAsset>>(m, "ImageAsset")
+      CesiumImage::ImageAsset,
+      CesiumUtility::IntrusivePointer<CesiumImage::ImageAsset>>(m, "ImageAsset")
       .def(py::init<>())
-      .def_readwrite("width", &CesiumGltf::ImageAsset::width)
-      .def_readwrite("height", &CesiumGltf::ImageAsset::height)
-      .def_readwrite("channels", &CesiumGltf::ImageAsset::channels)
+      .def_readwrite("width", &CesiumImage::ImageAsset::width)
+      .def_readwrite("height", &CesiumImage::ImageAsset::height)
+      .def_readwrite("channels", &CesiumImage::ImageAsset::channels)
       .def_readwrite(
           "bytes_per_channel",
-          &CesiumGltf::ImageAsset::bytesPerChannel)
+          &CesiumImage::ImageAsset::bytesPerChannel)
       .def_readwrite(
           "compressed_pixel_format",
-          &CesiumGltf::ImageAsset::compressedPixelFormat)
-      .def_readwrite("mip_positions", &CesiumGltf::ImageAsset::mipPositions)
+          &CesiumImage::ImageAsset::compressedPixelFormat)
+      .def_readwrite("mip_positions", &CesiumImage::ImageAsset::mipPositions)
       .def_property(
           "pixel_data",
-          [](CesiumGltf::ImageAsset& self) {
+          [](CesiumImage::ImageAsset& self) {
             return CesiumPython::bytesVectorToNumpy(
                 self.pixelData,
                 py::cast(self));
           },
-          [](CesiumGltf::ImageAsset& self, py::array_t<uint8_t> value) {
+          [](CesiumImage::ImageAsset& self, py::array_t<uint8_t> value) {
             auto buf = value.request();
             auto* ptr = static_cast<uint8_t*>(buf.ptr);
             self.pixelData.resize(buf.size);
             std::memcpy(self.pixelData.data(), ptr, buf.size);
           })
-      .def_readwrite("size_bytes", &CesiumGltf::ImageAsset::sizeBytes)
+      .def_readwrite("size_bytes", &CesiumImage::ImageAsset::sizeBytes)
       .def_property_readonly(
           "pixels",
           [](py::object selfObj) -> py::object {
-            auto& self = selfObj.cast<CesiumGltf::ImageAsset&>();
+            auto& self = selfObj.cast<CesiumImage::ImageAsset&>();
             if (self.compressedPixelFormat !=
-                CesiumGltf::GpuCompressedPixelFormat::NONE)
+                CesiumImage::GpuCompressedPixelFormat::NONE)
               throw py::value_error(
                   "pixels: image is GPU-compressed; decode with "
                   "Ktx2TranscodeTargets left empty to get RGBA8");
@@ -283,7 +282,7 @@ void initGltfBindings(py::module& m) {
           "GPU-compressed images.")
       .def(
           "change_number_of_channels",
-          [](CesiumGltf::ImageAsset& self,
+          [](CesiumImage::ImageAsset& self,
              int32_t newChannels,
              uint32_t defaultValue) {
             self.changeNumberOfChannels(
@@ -295,8 +294,8 @@ void initGltfBindings(py::module& m) {
           py::arg("default_value") = 0u)
       .def_property_readonly(
           "computed_size_bytes",
-          &CesiumGltf::ImageAsset::getSizeBytes)
-      .def("__repr__", [](const CesiumGltf::ImageAsset& self) {
+          &CesiumImage::ImageAsset::getSizeBytes)
+      .def("__repr__", [](const CesiumImage::ImageAsset& self) {
         return "ImageAsset(" + std::to_string(self.width) + "x" +
                std::to_string(self.height) +
                ", channels=" + std::to_string(self.channels) + ")";
@@ -693,7 +692,7 @@ void initGltfBindings(py::module& m) {
       .def_property_readonly(
           "asset",
           [](CesiumGltf::Image& self)
-              -> CesiumUtility::IntrusivePointer<CesiumGltf::ImageAsset> {
+              -> CesiumUtility::IntrusivePointer<CesiumImage::ImageAsset> {
             return self.pAsset;
           });
 
@@ -1373,17 +1372,6 @@ void initGltfBindings(py::module& m) {
         return CesiumGltf::ExtensionKhrGaussianSplatting::SortingMethod::
             cameraDistance;
       });
-
-  py::class_<
-      CesiumGltf::ExtensionKhrGaussianSplattingHintsValue,
-      CesiumUtility::ExtensibleObject>(m, "ExtKhrGaussianSplattingHintsValue")
-      .def(py::init<>())
-      .def_readwrite(
-          "projection",
-          &CesiumGltf::ExtensionKhrGaussianSplattingHintsValue::projection)
-      .def_readwrite(
-          "sorting_method",
-          &CesiumGltf::ExtensionKhrGaussianSplattingHintsValue::sortingMethod);
 
   py::class_<
       CesiumGltf::ExtensionKhrGaussianSplattingCompressionSpz2,
@@ -2879,13 +2867,40 @@ void initGltfBindings(py::module& m) {
     return py::object(std::move(result));
   };
 
+  // Positions, normals and colors are variants since cesium-native v0.62
+  // (KHR_mesh_quantization): the visitor of cesium-native reads one element
+  // as doubles, denormalized when the accessor is normalized, so Python
+  // keeps getting float32 whatever the stored component type.
+  auto variantAccessorToFloat32 =
+      [](const auto& variant, auto visitor, int components) -> py::object {
+    return std::visit(
+        [&visitor, components](const auto& view) -> py::object {
+          if (view.status() != CesiumGltf::AccessorViewStatus::Valid)
+            return py::none();
+          const auto n = static_cast<py::ssize_t>(view.size());
+          py::array_t<float> result(
+              {n, static_cast<py::ssize_t>(components)});
+          auto out = result.template mutable_unchecked<2>();
+          for (py::ssize_t i = 0; i < n; ++i) {
+            visitor.index = static_cast<int64_t>(i);
+            const auto value = visitor(view);
+            for (int c = 0; c < components; ++c)
+              out(i, c) = value ? static_cast<float>((*value)[c]) : 0.0f;
+          }
+          return py::object(std::move(result));
+        },
+        variant);
+  };
+
   m.def(
       "get_position_accessor_view",
-      [vecAccessorToNumpy](
+      [variantAccessorToFloat32](
           const CesiumGltf::Model& model,
           const CesiumGltf::MeshPrimitive& primitive) {
-        auto view = CesiumGltf::getPositionAccessorView(model, primitive);
-        return vecAccessorToNumpy(view, 3);
+        return variantAccessorToFloat32(
+            CesiumGltf::getPositionAccessorView(model, primitive),
+            CesiumGltf::PositionFromAccessor{0},
+            3);
       },
       py::arg("model"),
       py::arg("primitive"),
@@ -2894,16 +2909,35 @@ void initGltfBindings(py::module& m) {
 
   m.def(
       "get_normal_accessor_view",
-      [vecAccessorToNumpy](
+      [variantAccessorToFloat32](
           const CesiumGltf::Model& model,
           const CesiumGltf::MeshPrimitive& primitive) {
-        auto view = CesiumGltf::getNormalAccessorView(model, primitive);
-        return vecAccessorToNumpy(view, 3);
+        return variantAccessorToFloat32(
+            CesiumGltf::getNormalAccessorView(model, primitive),
+            CesiumGltf::NormalFromAccessor{0},
+            3);
       },
       py::arg("model"),
       py::arg("primitive"),
       "Get the normal accessor as an (N,3) float32 numpy array, or None if "
       "invalid.");
+
+  m.def(
+      "get_color_accessor_view",
+      [variantAccessorToFloat32](
+          const CesiumGltf::Model& model,
+          const CesiumGltf::MeshPrimitive& primitive,
+          int32_t colorSetIndex) {
+        return variantAccessorToFloat32(
+            CesiumGltf::getColorAccessorView(model, primitive, colorSetIndex),
+            CesiumGltf::ColorFromAccessor{0},
+            4);
+      },
+      py::arg("model"),
+      py::arg("primitive"),
+      py::arg("color_set_index") = 0,
+      "Get the vertex colors (COLOR_n) as an (N,4) float32 numpy array in "
+      "0..1 (alpha 1 for RGB colors), or None if invalid.");
 
   m.def(
       "get_index_accessor_view",

@@ -8,7 +8,7 @@
 #include <CesiumGeospatial/CartographicPolygon.h>
 #include <CesiumGeospatial/Ellipsoid.h>
 #include <CesiumGeospatial/GlobeRectangle.h>
-#include <CesiumGltf/ImageAsset.h>
+#include <CesiumImage/ImageAsset.h>
 #include <CesiumUtility/Color.h>
 #include <CesiumUtility/IntrusivePointer.h>
 #include <CesiumUtility/Result.h>
@@ -695,7 +695,7 @@ void initVectorDataBindings(py::module& m) {
   py::class_<CesiumVectorData::VectorRasterizer>(m, "VectorRasterizer")
       .def(
           py::init([](const CesiumGeospatial::GlobeRectangle& bounds,
-                      CesiumUtility::IntrusivePointer<CesiumGltf::ImageAsset>
+                      CesiumUtility::IntrusivePointer<CesiumImage::ImageAsset>
                           imageAsset,
                       uint32_t mipLevel,
                       const CesiumGeospatial::Ellipsoid& ellipsoid) {
@@ -729,7 +729,10 @@ void initVectorDataBindings(py::module& m) {
           "height] in degrees).")
       .def(
           "draw_polyline",
-          &CesiumVectorData::VectorRasterizer::drawPolyline,
+          py::overload_cast<
+              const std::vector<glm::dvec3>&,
+              const CesiumVectorData::LineStyle&>(
+              &CesiumVectorData::VectorRasterizer::drawPolyline),
           py::arg("points"),
           py::arg("style"))
       .def(
