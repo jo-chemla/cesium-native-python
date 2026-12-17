@@ -168,6 +168,27 @@ class GunzipAssetAccessor(IAssetAccessor):
 
     def __init__(self, asset_accessor: IAssetAccessor) -> None: ...
 
+class RetryAssetAccessor(IAssetAccessor):
+    """An ``IAssetAccessor`` that asks again when a GET fails for a reason that
+    may pass: a rejected request, or a status 0, 408, 425, 429, 500, 502, 503 or
+    504.
+
+    cesium-native asks for a tile once, and a tile that failed leaves a hole for
+    good. Any other answer, a 404 included, goes through at once. The delay
+    doubles at each attempt, and a ``Retry-After`` in seconds is waited for, up
+    to ``maximum_delay_seconds``. Put it under a ``CachingAssetAccessor``.
+    """
+
+    def __init__(
+        self,
+        asset_accessor: IAssetAccessor,
+        maximum_attempts: int = 4,
+        initial_delay_seconds: float = 0.5,
+        maximum_delay_seconds: float = 30.0,
+    ) -> None: ...
+    @property
+    def retries(self) -> int: ...
+
 class ArchiveAssetAccessor(IAssetAccessor):
     """An ``IAssetAccessor`` that reads entries from a local .zip/.3tz archive.
 
